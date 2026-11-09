@@ -56,7 +56,10 @@ Deno.test("the story seed and the month seed close", () => {
   closed(storySeed());
   closed(monthSeed());
   assertEquals(depositsAt(monthSeed(), "a"), 700);
-  assertEquals(monthSeed().banks.a.equity, -700);
+  // Reserve-backed genesis: deposits sit against a base-money asset, so the bank
+  // is born solvent (equity 0), not minus the money supply.
+  assertEquals(monthSeed().banks.a.equity, 0);
+  assertEquals(monthSeed().banks.a.reserve, 700);
 });
 
 Deno.test("a drifted counter fails naming the instrument", () => {
@@ -89,8 +92,8 @@ Deno.test("the four-step story keeps every row at zero", () => {
   w = applyEffect(w, held(payGate(w, "ada", "b", 100, "bankInterest")));
   closed(w);
   assertEquals(w.interbank, -100);
-  assertEquals(w.banks.b.equity, -700);
-  assertEquals(w.banks.a.equity, -1000);
+  assertEquals(w.banks.b.equity, 100); // solvent genesis 0 + 100 interest earned
+  assertEquals(w.banks.a.equity, 0);
   assertEquals(moneySupply(w), ms0 - 100);
 
   w = applyEffect(w, held(lendGate(w, "a", "ada", 300, "note", 30, 10)));
@@ -103,12 +106,12 @@ Deno.test("the four-step story keeps every row at zero", () => {
   w = applyEffect(w, held(repayGate(w, loanId, 100)));
   closed(w);
   assertEquals(w.loans[loanId].principal, 200);
-  assertEquals(w.banks.a.equity, -1000);
+  assertEquals(w.banks.a.equity, 0);
 
   w = applyEffect(w, held(payGate(w, "ada", "a", 40, "bankInterest")));
   closed(w);
   assertEquals(w.loans[loanId].principal, 200);
-  assertEquals(w.banks.a.equity, -960);
+  assertEquals(w.banks.a.equity, 40); // 0 genesis + 40 interest earned
   assertEquals(w.banks.a.loansOutstanding, 200);
   assertEquals(w.people.ada.deposits.a, 860);
   assertEquals(w.people.ben.deposits.a, 200);
@@ -169,8 +172,10 @@ Deno.test("an equal balance is drawn from bank a first", () => {
   w0.people.ben.deposits = { a: 0, b: 0 };
   w0.banks.a.depositLiability = -100;
   w0.banks.a.equity = -100;
+  w0.banks.a.reserve = 0; // this synthetic sheet is pure inside money, no base-money backing
   w0.banks.b.depositLiability = -100;
   w0.banks.b.equity = -100;
+  w0.banks.b.reserve = 0;
   closed(w0);
   const w = applyEffect(w0, held(payGate(w0, "ada", "ben", 50, "wages")));
   assertEquals(w.people.ada.deposits, { a: 50, b: 100 });
@@ -272,9 +277,12 @@ Deno.test("a dividend pays the floor and leaves the dust as equity", () => {
   closed(w);
   w = applyEffect(w, held(dividendGate(w, "b")));
   closed(w);
+  // Solvent genesis: the bank's 1000 of interest earnings are now fully its own
+  // equity (not dragged below zero by the old insolvency), so the dividend pays
+  // the floor of the whole 1000 — 333 + 666 = 999 — leaving 1 as dust.
   assertEquals(w.banks.b.equity, 1);
-  assertEquals(w.people.ada.deposits.b, 66);
-  assertEquals(w.people.ben.deposits.b, 933);
+  assertEquals(w.people.ada.deposits.b, 333);
+  assertEquals(w.people.ben.deposits.b, 1466);
   assertFlowIdentity(w, base);
 });
 
@@ -296,6 +304,10 @@ Deno.test("seizing a house writes the loan off and gives the house to the bank",
 
 Deno.test("two posts gated against one world receive distinct listing ids", () => {
   let w = monthSeed();
+  // sellCapital needs a distressed bank; genesis is now solvent. Model a sliver
+  // of lost reserve so equity < 0 while the sheet identity still closes.
+  w.banks.a.reserve -= 1;
+  w.banks.a.equity -= 1;
   const sell = sellCapitalGate(w, "a", "m1", 20);
   const ore = postMaterialGate(w, "a", "m1", 11, 5);
   w = applyEffect(w, held(sell));

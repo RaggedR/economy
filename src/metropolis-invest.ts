@@ -66,7 +66,7 @@ function landedMetropolisSeed(): World {
     a: {
       ...w.banks.a,
       depositLiability: w.banks.a.depositLiability - delta, // liabilities are negative
-      equity: w.banks.a.equity - delta,
+      reserve: w.banks.a.reserve + delta, // genesis top-up is reserve-backed, equity stays 0
     },
   };
   const world = { ...w, houses, people, banks };

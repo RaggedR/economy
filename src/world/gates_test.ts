@@ -80,6 +80,7 @@ Deno.test("a lien blocks deposit and a sale, and an empty mine does not deposit"
 
 Deno.test("sellCapital requires distress, and a zero base is not a full book", () => {
   const month = monthSeed();
+  month.banks.a.equity = -1; // distress: genesis is now solvent, so force equity < 0
   assertEquals(sellCapitalGate(month, "a", "m1", 15).ok, true);
   assertEquals(why(sellCapitalGate(month, "a", "m1", 0)).includes("positive"), true);
 

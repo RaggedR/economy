@@ -8,7 +8,7 @@
 // real asset outside the financial-instrument sums, so seeding one is lawful on
 // its own (assertInvariant is re-checked after).
 
-import { assertEquals, assert } from "jsr:@std/assert@1";
+import { assert, assertEquals } from "jsr:@std/assert@1";
 import { openRig } from "./rig.ts";
 import { runIgnition } from "./ignition.ts";
 import { runEquityDay } from "./equity.ts";
@@ -57,12 +57,12 @@ function aRentier(w: World): string {
   }).sort()[0];
 }
 
-Deno.test("equity day: the mechanism fires (shares minted, mortgage taken, interest paid), but the bank's structural insolvency keeps the dividend unreachable", async () => {
-  // The bank's genesis equity is -(all deposits) (seed.ts): it is a pure deposit
-  // ledger with no reserve asset, so equity = loans - deposits + interbank is
-  // pinned at minus the money supply. Interest income raises equity exactly, but
-  // a year of entrepreneur mortgage interest is a rounding error against that
-  // hole, so the dividend gate still refuses. This is the finding, mechanised.
+Deno.test("equity day: the mechanism fires (shares minted, mortgage taken, interest paid) and the reserve-backed bank's dividend gate now opens", async () => {
+  // Deposits are now backed by a base-money reserve (seed.ts), so the bank is
+  // born solvent: genesis equity is 0, not minus the money supply. Interest
+  // income raises equity exactly, lifting it strictly positive — so the dividend
+  // gate, which used to refuse an insolvent bank forever, now opens. This is the
+  // inversion of the old finding, mechanised: the dividend is reachable at last.
   const ctx = openMetro("demo-out/equity-test");
   await runIgnition(ctx, 1, { spend: true });
 
@@ -72,8 +72,9 @@ Deno.test("equity day: the mechanism fires (shares minted, mortgage taken, inter
   giveMine(ctx, rentier);
 
   const before = loadWorld(ctx.worldPath);
-  assert(before.banks.a.equity < 0, "bank starts insolvent (equity = -deposits)");
+  assertEquals(before.banks.a.equity, 0, "bank starts solvent (deposits reserve-backed)");
   assertEquals(before.banks.a.sharesOutstanding, 0);
+  assert(!dividendGate(before, "a").ok, "no earnings and no shares yet: gate still shut");
 
   const tally = runEquityDay(ctx);
   assertEquals(tally.deposited, 1, "the mine was deposited");
@@ -89,9 +90,17 @@ Deno.test("equity day: the mechanism fires (shares minted, mortgage taken, inter
   );
   // equity rose by EXACTLY the interest — the mechanism is correct …
   assertEquals(after.banks.a.equity, before.banks.a.equity + tally.interest);
-  // … but it is still deeply negative, so the dividend cannot fire.
-  assert(after.banks.a.equity < 0, "one year of interest cannot fill a -money-supply hole");
-  assert(!dividendGate(after, "a").ok, "the dividend gate refuses an insolvent bank");
+  // … and because genesis equity was 0, the earnings are now strictly positive,
+  // so the dividend gate opens: the earnings can reach the shareholders.
+  assertEquals(after.banks.a.equity, tally.interest);
+  assert(
+    after.banks.a.equity > 0,
+    "interest alone now lifts a solvent bank's equity positive",
+  );
+  assert(
+    dividendGate(after, "a").ok,
+    "the dividend gate opens on a solvent, earning bank",
+  );
 });
 
 Deno.test("equity day: with no mine on deposit, the leverage ceiling is zero and the bank never earns", async () => {
@@ -99,5 +108,11 @@ Deno.test("equity day: with no mine on deposit, the leverage ceiling is zero and
   await runIgnition(ctx, 1, { spend: true });
   const tally = runEquityDay(ctx); // no mine seeded
   assertEquals(tally, { deposited: 0, borrowed: 0, interest: 0 });
-  assert(loadWorld(ctx.worldPath).banks.a.equity <= 0, "bank stays insolvent");
+  // Solvent genesis and no earnings: equity sits at exactly 0, and with no
+  // shares minted the dividend gate stays shut for want of shareholders.
+  assertEquals(
+    loadWorld(ctx.worldPath).banks.a.equity,
+    0,
+    "bank earns nothing, equity stays 0",
+  );
 });

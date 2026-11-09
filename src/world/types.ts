@@ -178,6 +178,11 @@ export type Bank = {
   loanRate: Rate;
   equity: Money;
   losses: Money;
+  /** The base-money (outside-money) asset backing this bank's deposits. Set
+   *  once at genesis to the deposits booked, and never moved by a runtime
+   *  effect — so the bank is born solvent (equity 0) and earns or loses equity
+   *  only through interest, dividends, and loan write-offs. */
+  reserve: Money;
   /** Negative. Equals minus the deposits held at this bank. */
   depositLiability: Money;
   /** Equals the sum of this bank's loan principals. */

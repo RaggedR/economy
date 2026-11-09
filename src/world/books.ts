@@ -14,6 +14,7 @@ import {
 
 export type BankLine = {
   equity: Money;
+  reserve: Money;
   depositLiability: Money;
   loansOutstanding: Money;
   sharesOutstanding: number;
@@ -36,6 +37,7 @@ function bankLine(world: World, id: BankId): BankLine {
   const b = world.banks[id];
   return {
     equity: b.equity,
+    reserve: b.reserve,
     depositLiability: b.depositLiability,
     loansOutstanding: b.loansOutstanding,
     sharesOutstanding: b.sharesOutstanding,
@@ -75,7 +77,8 @@ export function formatBooks(world: World): string {
   for (const id of ["a", "b"] as const) {
     const b = r.banks[id];
     lines.push(
-      `  bank ${id}  equity ${b.equity}  deposit ${b.depositLiability}  ` +
+      `  bank ${id}  equity ${b.equity}  reserve ${b.reserve}  ` +
+        `deposit ${b.depositLiability}  ` +
         `loans ${b.loansOutstanding}  shares ${b.sharesOutstanding}  ` +
         `rate ${b.loanRate}  losses ${b.losses}`,
     );

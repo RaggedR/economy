@@ -40,7 +40,7 @@ Deno.test("the month prefix balances, refuses in the intent log, and replays", a
     assertEquals(world.people.ada.deposits.a, 1100);
     assertEquals(world.government.deposits.a, 100);
     assertEquals(world.banks.a.loansOutstanding, 500);
-    assertEquals(world.banks.a.equity, -700);
+    assertEquals(world.banks.a.equity, 0); // solvent genesis; lending alone does not move equity
     assertEquals(moneySupply(world), 1600);
     const borrowers = Object.values(world.loans).map((l) =>
       l.kind === "bank" ? l.borrower : ""

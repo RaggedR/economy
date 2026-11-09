@@ -194,7 +194,7 @@ Deno.test("the story through the command surface closes and replays", () => {
       const world = loadWorld(ctx.worldPath);
       assertEquals(world.interbank, -story.crossInterest);
       assertEquals(world.banks.a.loansOutstanding, story.lend - story.repay);
-      assertEquals(world.banks.a.equity, -1000 + story.interest);
+      assertEquals(world.banks.a.equity, story.interest); // solvent genesis 0 + interest earned
       assertEquals(moneySupply(world), 1860);
       return {
         world: Deno.readTextFileSync(ctx.worldPath),

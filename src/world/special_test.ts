@@ -24,10 +24,12 @@ function bankBook(): World {
   world.people.ben.job = { firm: "shop", career: "retail", salary: 8 };
   world.banks.a.depositLiability = -60;
   world.banks.a.equity = 40;
+  world.banks.a.reserve = 0; // synthetic sheet: pure inside money, no base-money backing
   world.banks.a.loansOutstanding = 100;
   world.banks.a.sharesOutstanding = 2;
   world.banks.b.depositLiability = -40;
   world.banks.b.equity = -40;
+  world.banks.b.reserve = 0;
   world.banks.b.loansOutstanding = 0;
   world.shares = { s: { id: "s", bank: "a", holder: "ada", units: 2 } };
   world.loans = {

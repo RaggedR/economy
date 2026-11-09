@@ -31,6 +31,7 @@ function zeroBooks(world: World): void {
   for (const bank of ["a", "b"] as const) {
     world.banks[bank].depositLiability = 0;
     world.banks[bank].equity = 0;
+    world.banks[bank].reserve = 0; // synthetic books: no base-money backing
     world.banks[bank].loansOutstanding = 0;
     world.banks[bank].sharesOutstanding = 0;
   }

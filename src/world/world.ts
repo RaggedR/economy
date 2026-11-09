@@ -10,7 +10,8 @@
 //     issued;
 //   a bank — equity.
 // Interbank claims and deposit liabilities are inside the bank-sheet identity
-// (equity = loansOutstanding + depositLiability + signed interbank), so they
+// (equity = reserve + loansOutstanding + depositLiability + signed interbank),
+// where reserve is the base-money asset backing deposits, so they
 // are not added on top of equity. Share units are a separate instrument, not
 // money, so they are not in NFA. Each effect records flow lines independently
 // of that diff; applyEffect throws if the lines do not equal the diff.
@@ -100,7 +101,12 @@ export function holderIds(world: World): Id[] {
 }
 
 export function nfa(world: World, id: Id): Money {
-  if (isBankId(id)) return world.banks[id].equity;
+  // A bank's NET FINANCIAL assets exclude its reserve: the reserve is outside
+  // money (base money), net wealth with no modeled counterparty, exactly like
+  // the houses and mines. So a bank's financial claims net to equity − reserve
+  // (= loans + deposits + interbank), which is what the world's claims close
+  // against — total equity may be solvent while financial NFA stays negative.
+  if (isBankId(id)) return world.banks[id].equity - world.banks[id].reserve;
   const purse = purseOf(world, id);
   let n = purse ? purse.a + purse.b : 0;
   for (const loan of Object.values(world.loans)) {
@@ -228,11 +234,11 @@ export function assertInvariant(world: World): void {
         `shares: ${bank} outstanding ${b.sharesOutstanding} ≠ units ${units}`,
       );
     }
-    const sheet = b.loansOutstanding + b.depositLiability +
+    const sheet = b.reserve + b.loansOutstanding + b.depositLiability +
       signedInterbank(bank, world.interbank);
     if (b.equity !== sheet) {
       throw new LeakError(
-        `equity: ${bank} equity ${b.equity} ≠ loans + deposits + interbank ${sheet}`,
+        `equity: ${bank} equity ${b.equity} ≠ reserve + loans + deposits + interbank ${sheet}`,
       );
     }
   }
