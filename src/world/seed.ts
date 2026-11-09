@@ -51,8 +51,9 @@ function bank(id: "a" | "b", deposits: number, rate: number): Bank {
   return {
     id,
     loanRate: rate,
-    equity: -deposits,
+    equity: 0,
     losses: 0,
+    reserve: deposits,
     depositLiability: -deposits,
     loansOutstanding: 0,
     sharesOutstanding: 0,
@@ -119,7 +120,7 @@ export function placeFirm(world: World, firm: Firm): World {
         [bank]: {
           ...b,
           depositLiability: b.depositLiability - amount,
-          equity: b.equity - amount,
+          reserve: b.reserve + amount,
         },
       },
     };
@@ -201,6 +202,13 @@ export function specialSeed(): World {
     60,
     40,
   );
+  // This hand-built scenario models banks that hold only loans and deposits —
+  // no base-money reserve — so zero the reserve shell grants and let equity be
+  // loans minus deposits. Bank a is deliberately solvent (a 100 loan over 60
+  // deposits ⇒ equity 40) to exercise the dividend path.
+  world.banks.a.reserve = 0;
+  world.banks.b.reserve = 0;
+  world.banks.b.equity = -40;
   world.banks.a.equity = 40;
   world.banks.a.loansOutstanding = 100;
   world.banks.a.sharesOutstanding = 2;
