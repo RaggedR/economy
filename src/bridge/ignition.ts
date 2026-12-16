@@ -358,7 +358,7 @@ export async function runIgnition(
     const special = advanced > 0 && advanced % 12 === 0;
     if (special && opts.dividend) commitDividends(ctx);
     if (special && opts.births) runSpecialBirths(ctx);
-    if (special && opts.equity) runEquityDay(ctx);
+    if (special && opts.equity) await runEquityDay(ctx);
     if (special && opts.lend && tracker) await runLending(ctx, tracker);
     if (special && tracker) runInvestDay(ctx, tracker);
   }
