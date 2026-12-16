@@ -17,7 +17,7 @@
 
 import { loadWorld } from "../world/store.ts";
 import { interestDue, planMineDeposits } from "../world/equity.ts";
-import { loanAsk } from "../world/policy.ts";
+import { loanAskLive } from "./bankloan.ts";
 import { producerOf } from "./invest.ts";
 import { depositMineGate, type GateResult, payGate, requestLoanGate } from "../world/gates.ts";
 import { commitEngine } from "../cli/econ.ts";
@@ -57,9 +57,9 @@ function bankLoanPrincipal(w: World, borrower: Id): Money {
 
 /** Equity day. A no-op when no mine is free and no entrepreneur can borrow.
  *  Returns a short tally. */
-export function runEquityDay(
+export async function runEquityDay(
   ctx: HarnessCtx,
-): { deposited: number; borrowed: number; interest: Money } {
+): Promise<{ deposited: number; borrowed: number; interest: Money }> {
   let deposited = 0, borrowed = 0, interest = 0;
 
   // 1. deposit every free mine → shares (and raise the leverage ceiling)
@@ -71,7 +71,7 @@ export function runEquityDay(
   // 2. each un-mortgaged entrepreneur borrows against his house
   for (const person of entrepreneurs(loadWorld(ctx.worldPath))) {
     if (bankLoanPrincipal(loadWorld(ctx.worldPath), person) > 0) continue;
-    const ask = loanAsk(loadWorld(ctx.worldPath), person, BANK);
+    const ask = await loanAskLive(ctx, loadWorld(ctx.worldPath), person, BANK);
     if (!ask) continue;
     try {
       commit(ctx, requestLoanGate(

@@ -76,7 +76,7 @@ Deno.test("equity day: the mechanism fires (shares minted, mortgage taken, inter
   assertEquals(before.banks.a.sharesOutstanding, 0);
   assert(!dividendGate(before, "a").ok, "no earnings and no shares yet: gate still shut");
 
-  const tally = runEquityDay(ctx);
+  const tally = await runEquityDay(ctx);
   assertEquals(tally.deposited, 1, "the mine was deposited");
   assert(tally.borrowed >= 1, "an entrepreneur mortgaged his house");
   assert(tally.interest > 0, "interest was paid to the bank");
@@ -106,7 +106,7 @@ Deno.test("equity day: the mechanism fires (shares minted, mortgage taken, inter
 Deno.test("equity day: with no mine on deposit, the leverage ceiling is zero and the bank never earns", async () => {
   const ctx = openMetro("demo-out/equity-test-quiet");
   await runIgnition(ctx, 1, { spend: true });
-  const tally = runEquityDay(ctx); // no mine seeded
+  const tally = await runEquityDay(ctx); // no mine seeded
   assertEquals(tally, { deposited: 0, borrowed: 0, interest: 0 });
   // Solvent genesis and no earnings: equity sits at exactly 0, and with no
   // shares minted the dividend gate stays shut for want of shareholders.
