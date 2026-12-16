@@ -34,6 +34,7 @@ import { runDiscretionary, runDisease, runPublic } from "./health.ts";
 import { runSpend } from "./spend.ts";
 import { runBirths, settleDead } from "./kin.ts";
 import { runTech } from "./tech.ts";
+import { runBankRates } from "./bankrate.ts";
 import { runSpecialDay } from "./special.ts";
 import { runStaple } from "./staple.ts";
 import { loadWorld, saveWorld } from "../world/store.ts";
@@ -181,6 +182,13 @@ export async function runMonth(ctx: HarnessCtx): Promise<MonthResult> {
   // writes nothing and the journal stays pay then lendBank.
   runBirths(ctx);
   settleDead(ctx);
+
+  // The banks set next period's loan rate — authored by the model on --live, the
+  // scripted nextLoanRate otherwise. It feeds no money flow (interest uses a
+  // fixed divisor), so it moves only the rate field; its post-rate lines are
+  // journalled and reconciled like any agent action. End of month, after the
+  // loans, so the wage stays journal[0].
+  await runBankRates(ctx);
 
   // 4. Auditor: invariant and reconcile. Two asks, not a tensor.
   const auditor = auditorLeaf(ctx);

@@ -27,6 +27,8 @@ Deno.test("live discovers a model and does not use the fixed clock", async () =>
     }),
     commitResponse(),
     commitResponse(),
+    rateResponse(7), // bank a authors its rate at month end
+    rateResponse(6), // bank b
   ];
   const fetchImpl: typeof fetch = (input, init) => {
     const url = String(input);
@@ -56,12 +58,15 @@ Deno.test("live discovers a model and does not use the fixed clock", async () =>
   assertEquals(bodies.map((b) => b.url), [
     "http://provider.test/v1/models",
     "http://provider.test/v1/models",
-    "http://provider.test/v1/chat/completions",
-    "http://provider.test/v1/chat/completions",
-    "http://provider.test/v1/chat/completions",
+    "http://provider.test/v1/chat/completions", // ada (429, retried)
+    "http://provider.test/v1/chat/completions", // ada (commit)
+    "http://provider.test/v1/chat/completions", // ben (commit)
+    "http://provider.test/v1/chat/completions", // bank a rate (authored)
+    "http://provider.test/v1/chat/completions", // bank b rate (authored)
   ]);
   assertEquals(bodies[2].model, "catalogue-a");
   assertEquals(bodies[4].model, "catalogue-a");
+  assertEquals(bodies[6].model, "catalogue-a"); // the authored call uses the same discovered id
   const fixed = fixedClock().now();
   const intent = fileIntentLog("demo-out/live/intent-log.jsonl").all();
   assertEquals(intent[0].agent, "household:ada");
@@ -69,12 +74,22 @@ Deno.test("live discovers a model and does not use the fixed clock", async () =>
   const effects = journal.map((e) => e.effect);
   assertEquals(effects.includes("pay"), true);
   assertEquals(effects.includes("lendBank"), true);
+  assertEquals(effects.includes("setLoanRate"), true); // the authored rate landed
   for (const entry of journal) assertEquals(entry.ts === fixed, false);
 });
 
 function commitResponse(): Response {
   return new Response(
     JSON.stringify({ choices: [{ message: { content: '{"tag":"commit"}' } }] }),
+    { status: 200 },
+  );
+}
+
+/** A reply to an AUTHORED decision: the bank's loan rate. The veto brain says
+ *  commit; a rate-setting leaf must emit the term itself. */
+function rateResponse(rate: number): Response {
+  return new Response(
+    JSON.stringify({ choices: [{ message: { content: `{"rate": ${rate}}` } }] }),
     { status: 200 },
   );
 }

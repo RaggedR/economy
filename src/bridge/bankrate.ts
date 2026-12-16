@@ -76,6 +76,15 @@ export type RateOutcome = {
   readonly outcome: MutationOutcome;
 };
 
+/** Set every bank's loan rate for the month, in id order (serial, so the live
+ *  recording captures replies in a stable order). */
+export async function runBankRates(ctx: HarnessCtx): Promise<RateOutcome[]> {
+  const banks = Object.keys(loadWorld(ctx.worldPath).banks).sort() as BankId[];
+  const out: RateOutcome[] = [];
+  for (const bank of banks) out.push(await runBankRate(ctx, bank));
+  return out;
+}
+
 /** Set bank `bank`'s loan rate for the month: author it if we can, else fall
  *  back to the scripted policy, then post it through the gate. */
 export async function runBankRate(ctx: HarnessCtx, bank: BankId): Promise<RateOutcome> {
