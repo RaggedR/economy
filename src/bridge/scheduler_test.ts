@@ -29,7 +29,8 @@ Deno.test("the month prefix balances, refuses in the intent log, and replays", a
     assertEquals(a.result.recon.ok, true);
     assertEquals(a.result.recon.alarms.length, 0);
     assertEquals(a.result.recon.blocked.length, 1);
-    assertEquals(a.result.recon.matched.length, 1);
+    // lendBank + both banks' end-of-month rate posts, all matched.
+    assertEquals(a.result.recon.matched.length, 3);
     assertEquals(a.result.books.instruments.deposits, 0);
     assertEquals(a.result.books.instruments.loans, 0);
 
@@ -51,8 +52,9 @@ Deno.test("the month prefix balances, refuses in the intent log, and replays", a
     assertEquals(world.rng, { seed: 1, stream: 2 });
 
     const journal = fileJournal(a.ctx.journalPath).all();
-    assertEquals(journal.map((e) => e.source), ["engine", "agent"]);
-    assertEquals(journal.map((e) => e.effect), ["pay", "lendBank"]);
+    // Wage (engine), ada's loan (agent), then both banks' rate posts (agent).
+    assertEquals(journal.map((e) => e.source), ["engine", "agent", "agent", "agent"]);
+    assertEquals(journal.map((e) => e.effect), ["pay", "lendBank", "setLoanRate", "setLoanRate"]);
     assertEquals(journal[0].correlationId, a.result.wage);
     const wageIntent = a.ctx.intentLog.all().filter((r) =>
       r.correlationId === a.result.wage

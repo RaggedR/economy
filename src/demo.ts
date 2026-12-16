@@ -39,6 +39,7 @@ import {
   seededIds,
 } from "./log/ids.ts";
 import { modelBrain } from "./model/brain.ts";
+import { recordingClient } from "./model/record.ts";
 import { type LiveOpts, openLiveClient } from "./model/wire.ts";
 import { fileJournal } from "./log/journal.ts";
 import { reconSummary } from "./log/reconcile.ts";
@@ -294,14 +295,20 @@ export async function runLive(opts: LiveOpts): Promise<number> {
   const clock = realClock();
   let name = "";
   try {
-    const client = await openLiveClient(opts);
-    name = client.name;
+    const raw = await openLiveClient(opts);
+    name = raw.name;
+    // Recording-wrapped: every reply the model gives (veto or authored rate) is
+    // captured, so this --live month can later be replayed with no network.
+    const recorded: string[] = [];
+    const client = recordingClient(raw, (r) => recorded.push(r));
     const ctx = {
       ...openRig("demo-out/live", monthSeed(), ids, clock),
       brain: modelBrain(client),
+      client,
     };
     p(`live  ${name}`);
     const month = await runMonth(ctx);
+    Deno.writeTextFileSync("demo-out/live/decisions.json", JSON.stringify(recorded, null, 2));
     printScene(ctx);
     p(reconSummary(month.recon));
     for (const b of month.recon.blocked) p(`  blocked  ${b.agent}  ${b.reason}`);
