@@ -10,6 +10,7 @@
 import type { Clock, IdSource } from "../log/ids.ts";
 import type { IntentLog, IntentRecord, IntentStatus } from "../log/intentlog.ts";
 import type { Brain } from "../model/brain.ts";
+import type { ModelClient } from "../model/client.ts";
 import { loadWorld } from "../world/store.ts";
 import { Refusal } from "../cli/refusal.ts";
 import type { Act } from "./containers.ts";
@@ -27,6 +28,11 @@ export type HarnessCtx = {
   /** Set only on --live. Absent on a scripted run, so those bytes do not move.
    *  Not a field of World. */
   readonly brain?: Brain;
+  /** The raw model seam, set only on --live, recording-wrapped so every reply
+   *  is captured for replay. A policy that AUTHORS terms (sets the bank's rate,
+   *  not merely vetoes a pre-chosen one) builds its own prompt over this client.
+   *  Absent on a scripted run; the policy then uses its deterministic fallback. */
+  readonly client?: ModelClient;
 };
 
 export type Registry = {
