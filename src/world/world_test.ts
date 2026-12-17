@@ -18,6 +18,7 @@ import {
   postMaterialGate,
   repayGate,
   sellCapitalGate,
+  transferGate,
   transferPrivateGate,
   writeOffGate,
 } from "./gates.ts";
@@ -284,6 +285,30 @@ Deno.test("a dividend pays the floor and leaves the dust as equity", () => {
   assertEquals(w.people.ada.deposits.b, 333);
   assertEquals(w.people.ben.deposits.b, 1466);
   assertFlowIdentity(w, base);
+});
+
+Deno.test("a transfer pays every living household and the government funds the whole stimulus", () => {
+  let w = monthSeed();
+  // The treasury already holds a reconciled balance in the seed; the transfer
+  // passes assertInvariant inside applyEffect, so a leak would throw here.
+  const living = Object.keys(w.people).filter((id) => w.people[id].alive).sort();
+  const per = 5;
+  const govBefore = w.government.deposits.a + w.government.deposits.b;
+  const before = Object.fromEntries(
+    living.map((id) => [id, w.people[id].deposits.a + w.people[id].deposits.b]),
+  );
+
+  w = applyEffect(w, held(transferGate(w, per)));
+
+  for (const id of living) {
+    const now = w.people[id].deposits.a + w.people[id].deposits.b;
+    assertEquals(now - before[id], per, `${id} received the transfer`);
+  }
+  // The government funded exactly the stimulus (per × living households).
+  assertEquals(
+    govBefore - (w.government.deposits.a + w.government.deposits.b),
+    per * living.length,
+  );
 });
 
 Deno.test("seizing a house writes the loan off and gives the house to the bank", () => {

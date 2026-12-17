@@ -57,13 +57,17 @@ Two kinds of model call share one recorded client:
 | 1 | record/replay clients (`scriptedClient`, `recordingClient`) | **on `main`** |
 | 2 | bank AUTHORS its loan rate (`bridge/bankrate.ts`), wired into the monthly turn | **on `main`** (PR #7, merged) |
 | 3 | bank AUTHORS its underwriting (`bridge/bankloan.ts`) through `requestLoanGate` | **on `main`** (PR #8, squash-merged `948d28e`, 17 Dec 2026) |
-| 4 | bank AUTHORS its dividend payout (`bridge/bankdividend.ts`) through `dividendGate` | **branch `bank-llm-dividend`** (not yet PR'd) |
+| 4 | bank AUTHORS its dividend payout (`bridge/bankdividend.ts`) through `dividendGate` | **on `main`** (PR #9, squash-merged `2cb2b42`, 17 Dec 2026) |
+| 5 | GOVERNMENT AUTHORS a fiscal transfer (`bridge/govtransfer.ts`) through `transferGate` | **branch `gov-llm-transfer`** (not yet PR'd) |
 
-Full suite 217/0 on the dividend branch; `verify.sh` byte-identical throughout.
-Phases 1–4 complete — the bank now authors its rate, its underwriting, AND its
-dividend, all gate-disciplined. The bank is a fully LLM-authored strategic agent;
-every decision it has is now a `model/author.ts` proposal that a smart-constructor
-gate disposes. **The bank is done.** Next agent is government (Next step 1).
+Full suite 225/0 on the transfer branch; `verify.sh` byte-identical throughout.
+Phases 1–4 complete and merged — the bank is a fully LLM-authored strategic
+agent; every decision it has is a `model/author.ts` proposal a smart-constructor
+gate disposes. **The bank is done.** Phase 5 opens the **government**: its first
+authored lever is a per-household fiscal transfer (a demand injection), wired
+`--live`-only behind `opts.transfer` in `runIgnition` so scripted fixtures are
+untouched. The government's remaining fiscal levers (tax rate, more transfer
+targets) are future phases; see Next.
 
 ### Live-verified behaviours (qwen2.5:14b)
 - Rate: cut bank a 100→95; banks a/b chose 95 vs 96 (differentiation).
@@ -114,10 +118,10 @@ Then a live client is `openLiveClient({ baseUrl: "http://127.0.0.1:11435/v1", ap
 
 ## Next steps (in reuse-order)
 
-0. **PR + merge the dividend branch** (`bank-llm-dividend`, phase 4). Branched off `main`, 217/0, byte-identical. Mirror the phase-3 flow: push, open PR → `main`, merge.
-1. **Government.** Robin's named next agent. Fiscal policy — tax/transfers. There is a `government` holder (`world.government`) and `bridge/spend.ts` already references it. No fiscal gates yet; this is the most greenfield (gates may need building first). `model/author.ts` carries over unchanged.
+0. **PR + merge the transfer branch** (`gov-llm-transfer`, phase 5). Branched off `main`, 225/0, byte-identical. Mirror the phase-3/4 flow: push, open PR → `main`, merge.
+1. **More government levers.** The transfer is the government's *first* decision; the fuller fiscal agent wants (a) a **tax rate** — the biggest build, since `firm.taxOwed` is a fixture today (set at seed, decremented in the fold at `fold.ts`), so it needs a rate param + an assessment step + a `taxRateGate`, and it touches conservation and many goldens; (b) richer transfer targeting (means-tested, not flat). `model/author.ts` carries over unchanged; only the prompt/decoder/gate are new each time.
 2. **Entrepreneurs.** Invest/hire/price — higher call volume (several firms), so stage last; watch latency. Seams: `invest.ts`, `tech.ts` (`runTech` is already async + brain-wired as a veto; upgrade to author).
-3. **A unified `--live` living-town run** so authored *lending* and *dividend* fire live, not just rate (point `runLive` at an `ignition`-style loop with `ctx.client`, or wire `runBankRates`+equity into one driver).
+3. **A unified `--live` living-town run** so authored *lending*, *dividend*, and *transfer* fire live, not just rate (point `runLive` at an `ignition`-style loop with `ctx.client`, or wire `runBankRates`+equity+transfer into one driver). Note the transfer is already wired into `runIgnition` behind `opts.transfer`+`ctx.client`, so an `ignition`-style `--live` driver gets it for free.
 
 ## The payoff that ties back to the comonadic conjecture
 
