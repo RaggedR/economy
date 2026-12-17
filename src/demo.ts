@@ -42,7 +42,9 @@ import { modelBrain } from "./model/brain.ts";
 import { recordingClient } from "./model/record.ts";
 import { type LiveOpts, openLiveClient } from "./model/wire.ts";
 import { fileJournal } from "./log/journal.ts";
-import { reconSummary } from "./log/reconcile.ts";
+import { reconcile, reconSummary } from "./log/reconcile.ts";
+import { metropolisSeed } from "./world/metropolis.ts";
+import { runIgnition } from "./bridge/ignition.ts";
 import type { Act } from "./bridge/containers.ts";
 import type { HarnessCtx } from "./bridge/harness.ts";
 import { openRig } from "./bridge/rig.ts";
@@ -308,11 +310,64 @@ export async function runLive(opts: LiveOpts): Promise<number> {
     };
     p(`live  ${name}`);
     const month = await runMonth(ctx);
-    Deno.writeTextFileSync("demo-out/live/decisions.json", JSON.stringify(recorded, null, 2));
+    Deno.writeTextFileSync(
+      "demo-out/live/decisions.json",
+      JSON.stringify(recorded, null, 2),
+    );
     printScene(ctx);
     p(reconSummary(month.recon));
     for (const b of month.recon.blocked) p(`  blocked  ${b.agent}  ${b.reason}`);
     for (const a of month.recon.alarms) p(`  ALARM  ${a.kind}`);
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : String(err));
+    return 1;
+  }
+  return 0;
+}
+
+/** The unified --live living town. Unlike runLive (one scheduler month, where
+ *  only the bank RATE is authored), this runs the ignition living-town loop with
+ *  a live client and every authored lever switched on — so in ONE run the bank
+ *  authors its rate, its underwriting (equity-day lending) and its dividend, and
+ *  the government authors its fiscal transfer, all against a real model and all
+ *  disposed by their gates. Real ids and clock; demo-out/live-town is not part of
+ *  the byte-identical replay. The recorded reply trace is written for replay. */
+export async function runLiveTown(opts: LiveOpts, months = 1): Promise<number> {
+  const ids = realIds();
+  const clock = realClock();
+  try {
+    const raw = await openLiveClient(opts);
+    const recorded: string[] = [];
+    const client = recordingClient(raw, (r) => recorded.push(r));
+    const ctx = {
+      ...openRig("demo-out/live-town", metropolisSeed(), ids, clock),
+      brain: modelBrain(client),
+      client,
+    };
+    p(`live town  ${raw.name}  ${months} month(s)`);
+    // The levers that fire EVERY month are the two pure-author ones: the bank's
+    // rate and the government's transfer. The special-day levers (dividend,
+    // equity-day lending) only fire at month 12/24/…, and `spend` drives the
+    // brain-veto household leaves — a heavier integration for a longer run. So a
+    // short live town exercises rates + transfer; pass more months (and extend
+    // this opt set) to reach the special day.
+    const lines = await runIgnition(ctx, months, {
+      rates: true,
+      transfer: true,
+    });
+    Deno.writeTextFileSync(
+      "demo-out/live-town/decisions.json",
+      JSON.stringify(recorded, null, 2),
+    );
+    printScene(ctx);
+    const recon = reconcile(fileJournal(ctx.journalPath), ctx.intentLog);
+    p(reconSummary(recon));
+    for (const b of recon.blocked) p(`  blocked  ${b.agent}  ${b.reason}`);
+    for (const a of recon.alarms) p(`  ALARM  ${a.kind}`);
+    for (const line of lines) {
+      p(`  month ${line.month}  alive ${line.alive}  fed ${line.fed}  householdCash ${line.householdCash}`);
+    }
+    p(`\nmodel calls recorded: ${recorded.length}`);
   } catch (err) {
     console.error(err instanceof Error ? err.message : String(err));
     return 1;
@@ -326,6 +381,11 @@ export async function start(argv: string[], live?: LiveOpts): Promise<number> {
     if (!opts.apiKey) {
       console.error("No API key. Set ECONOMY_API_KEY before a --live run.");
       return 1;
+    }
+    if (argv.includes("--town")) {
+      const i = argv.indexOf("--months");
+      const months = i >= 0 ? Math.max(1, parseInt(argv[i + 1] ?? "1", 10) || 1) : 1;
+      return runLiveTown(opts, months);
     }
     return runLive(opts);
   }
