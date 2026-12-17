@@ -151,6 +151,35 @@ Deno.test("a rate is an integer and may be negative; a dividend needs equity and
   assertEquals(why(dividendGate(broke, "a")).includes("shares"), true);
 });
 
+Deno.test("the dividend payout is bounded: at most equity, never negative, default pays all", () => {
+  const w = monthSeed();
+  w.banks.a.equity = 100;
+  w.banks.a.sharesOutstanding = 2;
+  w.shares = { s1: { id: "s1", bank: "a", holder: "ada", units: 2 } };
+
+  // No amount → the whole equity is distributed (the scripted default; this is
+  // why every two-arg caller stays byte-identical).
+  const full = dividendGate(w, "a");
+  assertEquals(full.ok && full.effect.tag === "dividend" && full.effect.amount, 100);
+
+  // A partial payout the bank can afford is a genuine, accepted decision.
+  const partial = dividendGate(w, "a", 40);
+  assertEquals(
+    partial.ok && partial.effect.tag === "dividend" && partial.effect.amount,
+    40,
+  );
+
+  // Zero is legal — the bank may retain everything.
+  assertEquals(dividendGate(w, "a", 0).ok, true);
+
+  // More than equity would drive the bank insolvent: a refusal position.
+  assertEquals(dividendGate(w, "a", 101).ok, false);
+  assertEquals(why(dividendGate(w, "a", 101)).includes("exceeds"), true);
+
+  // A negative payout is refused.
+  assertEquals(dividendGate(w, "a", -1).ok, false);
+});
+
 Deno.test("ore cannot be posted beyond the stock or from a mine the bank does not hold", () => {
   const w = monthSeed();
   assertEquals(postMaterialGate(w, "a", "m1", 12, 100).ok, true);

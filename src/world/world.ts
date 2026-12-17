@@ -1026,7 +1026,7 @@ function applyBare(world: World, effect: Effect): { world: World; lines: FlowEnt
       let paid = 0;
       const cuts: { holder: Id; cut: Money }[] = [];
       for (const share of shares) {
-        const cut = Math.floor(bank.equity * share.units / bank.sharesOutstanding);
+        const cut = Math.floor(effect.amount * share.units / bank.sharesOutstanding);
         if (cut > 0) {
           cuts.push({ holder: share.holder, cut });
           paid += cut;
