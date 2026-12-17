@@ -71,7 +71,8 @@ export type FlowRow =
   | "debtTrade"
   | "shareTrade"
   | "writeOff"
-  | "estate";
+  | "estate"
+  | "transfer";
 
 /** A signed line. The sum of a holder's lines equals that holder's ΔNFA. */
 export type FlowEntry = {
@@ -396,6 +397,10 @@ export type Effect =
   | { tag: "sellOre"; mine: Id; buyer: Id; units: Qty; price: Money }
   | { tag: "seize"; loan: Id }
   | { tag: "dividend"; bank: BankId; amount: Money }
+  // A fiscal transfer: the government pays `amount` to every living household
+  // from its own deposits — a demand injection (stimulus). The gate bounds it by
+  // what the government can afford. The authored lever of the government agent.
+  | { tag: "transfer"; amount: Money }
   | { tag: "setLoanRate"; bank: BankId; rate: Rate }
   | { tag: "draw"; firm: Id; owner: Id; amount: Money }
   | {
@@ -428,6 +433,7 @@ export const FLOW_ROWS: readonly FlowRow[] = [
   "shareTrade",
   "writeOff",
   "estate",
+  "transfer",
 ];
 
 export const CAREERS: readonly Career[] = [

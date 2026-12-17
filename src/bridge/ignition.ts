@@ -28,6 +28,7 @@ import {
   postGoodGate,
   postInventoryGate,
   postTuitionGate,
+  transferGate,
 } from "../world/gates.ts";
 import { markStarvation, starvationDeaths } from "../world/market.ts";
 import { params } from "../world/params.ts";
@@ -42,6 +43,7 @@ import { newInvestTracker, observeSellouts, runInvestDay } from "./invest.ts";
 import { runLending } from "./lend.ts";
 import { runEquityDay } from "./equity.ts";
 import { decidePayout } from "./bankdividend.ts";
+import { decideTransfer } from "./govtransfer.ts";
 import { remainderDraws } from "../world/purses.ts";
 import { loadWorld, saveWorld } from "../world/store.ts";
 import { bakeStaple, firmOutput, stapleOutput, tuitionOutput } from "../world/tech.ts";
@@ -277,6 +279,11 @@ export type IgnitionOpts = {
   invest?: boolean;
   births?: boolean;
   dividend?: boolean;
+  /** Fiscal transfer: on --live the government authors a per-household stimulus
+   *  at the top of each month, bounded by its budget. --live only and off by
+   *  default, so every scripted fixture and the byte-identical replay are
+   *  untouched — like the authored dividend, it never fires without a client. */
+  transfer?: boolean;
   /** Lending day: wealthy savers lend idle cash to the cash-short firms that
    *  invest day would otherwise leave stranded. Rides on `invest` (it reads the
    *  same sellout tracker and funds firms up to invest's floor), which rides on
@@ -310,6 +317,25 @@ async function commitDividends(ctx: HarnessCtx): Promise<void> {
   }
 }
 
+/** On --live the GOVERNMENT AUTHORS a fiscal transfer to every living household,
+ *  bounded by `transferGate` (the whole stimulus must fit the budget). Off
+ *  --live, or on a refused, undecodable, or zero proposal, `decideTransfer`
+ *  returns null / 0 and no transfer is made — byte-identical to before. Fired at
+ *  the top of the month so the stimulus reaches households before they bid. */
+async function commitTransfer(ctx: HarnessCtx): Promise<void> {
+  const world = loadWorld(ctx.worldPath);
+  const amount = await decideTransfer(ctx, world);
+  if (amount === null || amount === 0) return;
+  const gate = transferGate(world, amount);
+  if (!gate.ok) return;
+  commitEngine(
+    { world: ctx.worldPath, journal: ctx.journalPath },
+    gate.effect,
+    ctx.ids,
+    ctx.clock,
+  );
+}
+
 /** `months` openings. Each one bakes before the bids, then draws. The month
  *  counter advances after the draw, so line 0 is the first opening. With
  *  `spend`, a discretionary pass sits between the staple fills and the draw —
@@ -330,6 +356,7 @@ export async function runIgnition(
   const tracker = invest ? newInvestTracker() : null;
   for (let i = 0; i < months; i++) {
     commitOpening(ctx);
+    if (ctx.client && opts.transfer) await commitTransfer(ctx);
     commitBake(ctx);
     if (opts.spend) commitProduce(ctx);
     const world = loadWorld(ctx.worldPath);

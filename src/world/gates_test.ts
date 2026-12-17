@@ -15,6 +15,7 @@ import {
   requestLoanGate,
   sellCapitalGate,
   setLoanRateGate,
+  transferGate,
   transferPrivateGate,
   writeOffGate,
 } from "./gates.ts";
@@ -178,6 +179,23 @@ Deno.test("the dividend payout is bounded: at most equity, never negative, defau
 
   // A negative payout is refused.
   assertEquals(dividendGate(w, "a", -1).ok, false);
+});
+
+Deno.test("a government transfer is bounded by the budget: affordable ok, over-budget and negative refused", () => {
+  const w = monthSeed();
+  w.government.deposits = { a: 100, b: 0 };
+  const living = Object.values(w.people).filter((p) => p.alive).length;
+  const perHead = Math.floor(100 / living);
+
+  // Affordable — the whole stimulus (perHead × living) fits the 100 budget.
+  assertEquals(transferGate(w, perHead).ok, true);
+  // Zero is legal: no stimulus this period.
+  assertEquals(transferGate(w, 0).ok, true);
+  // A per-head amount whose total blows the budget is refused — a position.
+  assertEquals(transferGate(w, perHead + 100).ok, false);
+  assertEquals(why(transferGate(w, perHead + 100)).includes("exceeds"), true);
+  // Negative is refused.
+  assertEquals(transferGate(w, -1).ok, false);
 });
 
 Deno.test("ore cannot be posted beyond the stock or from a mine the bank does not hold", () => {

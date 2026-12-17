@@ -383,6 +383,30 @@ export function dividendGate(world: World, bank: BankId, amount?: Money): GateRe
   return ok({ tag: "dividend", bank, amount: payout });
 }
 
+/** The government's fiscal transfer: `amount` paid to every living household.
+ *  A genuine decision bounded by the budget — the amount may not be negative,
+ *  and the whole stimulus (amount × living households) may not exceed what the
+ *  government holds on deposit. Spending money you do not have is refused as a
+ *  position, not thrown. A zero amount is legal (no stimulus this period). */
+export function transferGate(world: World, amount: Money): GateResult {
+  if (!Number.isInteger(amount) || amount < 0) {
+    return refused(`transfer ${amount} must be a non-negative integer`);
+  }
+  const living = Object.values(world.people).filter((p) => p.alive).length;
+  if (living === 0 && amount > 0) {
+    return refused("no living household to receive a transfer");
+  }
+  const purse = world.government.deposits;
+  const budget = purse.a + purse.b;
+  const total = amount * living;
+  if (total > budget) {
+    return refused(
+      `transfer of ${total} (${amount}×${living}) exceeds government deposits ${budget}`,
+    );
+  }
+  return ok({ tag: "transfer", amount });
+}
+
 /** A direct ore sale from a mine to a buyer. The mine must be privately held
  *  (not deposited at, or owned by, a bank), the buyer must be able to fund it,
  *  and the sale cannot exceed the stock. The money reaches the owner. */

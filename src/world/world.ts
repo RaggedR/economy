@@ -1057,6 +1057,24 @@ function applyBare(world: World, effect: Effect): { world: World; lines: FlowEnt
       }
       return { world: next, lines };
     }
+    case "transfer": {
+      // The government pays `amount` to every living household from its own
+      // deposits — one atomic stimulus. Sorted id order keeps the per-recipient
+      // deposit draw deterministic; the gate has already proved the government
+      // can afford the whole lot, so no individual draw can fall short. `pair`
+      // skips a zero, so a transfer of 0 is an inert no-op (no lines, no move).
+      const gov = world.government.id;
+      const recipients = Object.keys(world.people)
+        .filter((id) => world.people[id].alive)
+        .sort();
+      let next = world;
+      const lines: FlowEntry[] = [];
+      for (const id of recipients) {
+        next = payAcrossHolders(next, gov, id, effect.amount);
+        lines.push(...pair(month, "transfer", gov, id, effect.amount));
+      }
+      return { world: next, lines };
+    }
     case "post": {
       // The gate's listing id is a placeholder. Minting here keeps two posts
       // gated against the same world from colliding, and consumes nextId.
