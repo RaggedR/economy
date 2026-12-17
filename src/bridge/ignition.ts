@@ -23,7 +23,12 @@ import { commitDeath, runSpecialBirths } from "./kin.ts";
 import { commitOpening } from "./scheduler.ts";
 import { runStaple, type StapleBid } from "./staple.ts";
 import type { HarnessCtx } from "./harness.ts";
-import { dividendGate, postGoodGate, postInventoryGate, postTuitionGate } from "../world/gates.ts";
+import {
+  dividendGate,
+  postGoodGate,
+  postInventoryGate,
+  postTuitionGate,
+} from "../world/gates.ts";
 import { markStarvation, starvationDeaths } from "../world/market.ts";
 import { params } from "../world/params.ts";
 import {
@@ -36,6 +41,7 @@ import { runSpend } from "./spend.ts";
 import { newInvestTracker, observeSellouts, runInvestDay } from "./invest.ts";
 import { runLending } from "./lend.ts";
 import { runEquityDay } from "./equity.ts";
+import { decidePayout } from "./bankdividend.ts";
 import { remainderDraws } from "../world/purses.ts";
 import { loadWorld, saveWorld } from "../world/store.ts";
 import { bakeStaple, firmOutput, stapleOutput, tuitionOutput } from "../world/tech.ts";
@@ -285,10 +291,15 @@ export type IgnitionOpts = {
 
 /** Each solvent, share-held bank pays its dividend to the shareholders. Refused
  *  — negative equity or no shares outstanding — is a quiet skip, not an error.
- *  A bank with no earned profit (no loans, no interest) never pays. */
-function commitDividends(ctx: HarnessCtx): void {
+ *  A bank with no earned profit (no loans, no interest) never pays. On --live the
+ *  bank AUTHORS the payout (bounded by the gate); off --live, or on a refused or
+ *  undecodable proposal, `decidePayout` returns null and the full-equity default
+ *  is paid — byte-identical to before. */
+async function commitDividends(ctx: HarnessCtx): Promise<void> {
   for (const bank of ["a", "b"] as const) {
-    const gate = dividendGate(loadWorld(ctx.worldPath), bank);
+    const world = loadWorld(ctx.worldPath);
+    const payout = await decidePayout(ctx, world, bank);
+    const gate = dividendGate(world, bank, payout ?? undefined);
     if (!gate.ok) continue;
     commitEngine(
       { world: ctx.worldPath, journal: ctx.journalPath },
@@ -356,7 +367,7 @@ export async function runIgnition(
     //   6. rental         — not yet built.
     // Then the usual turn resumes next month, starting with the opening bill.
     const special = advanced > 0 && advanced % 12 === 0;
-    if (special && opts.dividend) commitDividends(ctx);
+    if (special && opts.dividend) await commitDividends(ctx);
     if (special && opts.births) runSpecialBirths(ctx);
     if (special && opts.equity) await runEquityDay(ctx);
     if (special && opts.lend && tracker) await runLending(ctx, tracker);

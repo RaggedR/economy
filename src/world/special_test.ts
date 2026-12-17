@@ -337,7 +337,11 @@ Deno.test("a share trade then the dividend pays the buyer of record", () => {
   assertEquals(adaUnits, 1);
   assertEquals(benUnits, 1);
   assertEquals(world.banks.a.sharesOutstanding, 2);
-  world = applyEffect(world, { tag: "dividend", bank: "a" });
+  world = applyEffect(world, {
+    tag: "dividend",
+    bank: "a",
+    amount: world.banks.a.equity,
+  });
   assertEquals(world.people.ada.deposits.a, 30);
   assertEquals(world.people.ben.deposits.a, 70);
   assertEquals(world.banks.a.equity, 0);

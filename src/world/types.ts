@@ -395,7 +395,7 @@ export type Effect =
   // that a tech firm's machine-building puts into the economy.
   | { tag: "sellOre"; mine: Id; buyer: Id; units: Qty; price: Money }
   | { tag: "seize"; loan: Id }
-  | { tag: "dividend"; bank: BankId }
+  | { tag: "dividend"; bank: BankId; amount: Money }
   | { tag: "setLoanRate"; bank: BankId; rate: Rate }
   | { tag: "draw"; firm: Id; owner: Id; amount: Money }
   | {

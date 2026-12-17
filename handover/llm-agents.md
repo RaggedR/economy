@@ -56,9 +56,14 @@ Two kinds of model call share one recorded client:
 |---|---|---|
 | 1 | record/replay clients (`scriptedClient`, `recordingClient`) | **on `main`** |
 | 2 | bank AUTHORS its loan rate (`bridge/bankrate.ts`), wired into the monthly turn | **on `main`** (PR #7, merged) |
-| 3 | bank AUTHORS its underwriting (`bridge/bankloan.ts`) through `requestLoanGate` | **branch `bank-llm-lending`** (NOT merged) |
+| 3 | bank AUTHORS its underwriting (`bridge/bankloan.ts`) through `requestLoanGate` | **on `main`** (PR #8, squash-merged `948d28e`, 17 Dec 2026) |
+| 4 | bank AUTHORS its dividend payout (`bridge/bankdividend.ts`) through `dividendGate` | **branch `bank-llm-dividend`** (not yet PR'd) |
 
-Full suite 211/0 on the lending branch; `verify.sh` byte-identical throughout.
+Full suite 217/0 on the dividend branch; `verify.sh` byte-identical throughout.
+Phases 1–4 complete — the bank now authors its rate, its underwriting, AND its
+dividend, all gate-disciplined. The bank is a fully LLM-authored strategic agent;
+every decision it has is now a `model/author.ts` proposal that a smart-constructor
+gate disposes. **The bank is done.** Next agent is government (Next step 1).
 
 ### Live-verified behaviours (qwen2.5:14b)
 - Rate: cut bank a 100→95; banks a/b chose 95 vs 96 (differentiation).
@@ -68,19 +73,12 @@ Full suite 211/0 on the lending branch; `verify.sh` byte-identical throughout.
   lent **250 over 25 months at 10/month** — a conservative, amortised loan the gate
   approved. Real underwriting judgment.
 
-## ⚠️ FIRST THING TO DO: rebase the stale lending branch
+## ✅ DONE: lending branch merged (was: rebase + PR)
 
-`bank-llm-lending` was stacked on `bank-llm-policy`, which merged to `main` via
-**rebase** (new SHAs). So the branch is stale — it shows 4 commits vs `main` (the
-lending commit + 3 now-duplicated). Rebase it onto `main` before PRing:
-
-```bash
-git checkout bank-llm-lending
-git rebase origin/main     # git should drop the 3 already-merged commits by patch-id,
-                           # leaving only 244254d (the lending commit) on top of main
-deno test -A && ./verify.sh   # confirm 211/0 + byte-identical
-git push -f origin bank-llm-lending   # then open a PR -> main
-```
+The feared stale-branch rebase never bit — `bank-llm-lending` landed cleanly as
+`main` + one commit, so PR #8 was squash-merged to `main` on 17 Dec 2026
+(`948d28e`). Nothing stacked remains; start new work off `main`. The next
+decision to author is the bank dividend (Next step 1 below).
 
 ## Key files
 
@@ -112,14 +110,14 @@ Then a live client is `openLiveClient({ baseUrl: "http://127.0.0.1:11435/v1", ap
 - **Fallback == scripted, exactly.** `bankrate` falls back to `nextLoanRate`, `bankloan` to `loanAsk`. On a scripted run (no `ctx.client`) behaviour is byte-identical to before — that is how the goldens stayed frozen. Keep it that way: never let the authored path change the no-client behaviour.
 - **Golden re-pins are only legal after verifying semantics.** Phase 2 moved `scheduler_test`/`demo_test` (recon matched 1→3, two `setLoanRate` journal entries, two `--live` calls) — each verified to follow from "both banks post a reconciled rate each month." Never paste an actual to go green (Robin's rule).
 - **The authored shape is validated before the gate AND the gate is the backstop.** Decoder rejects non-integers / out-of-band; the gate rejects LTV/leverage/schedule violations. Both layers matter.
+- **Adding a decision knob without moving goldens (phase 4's trick — reuse it for government).** The dividend amount was *implicit* (the effect paid all equity). To let the model author it: (a) widen the effect with the new field (`{tag:"dividend",bank,amount}`); (b) make the gate arg **optional, defaulting to the old implicit value** (`dividendGate(w,bank,amount?)`, `amount ?? b.equity`), so every existing two-arg caller is byte-identical; (c) the journal logs only `effect.tag` (`cli/econ.ts:commitEngine`), so a new effect field moves **zero** logged bytes. The only hard check: adding the field broke one raw-literal test (`special_test.ts`) — fix those to pass the explicit old value.
 
 ## Next steps (in reuse-order)
 
-1. **Rebase + PR the lending branch** (above).
-2. **Phase 4 — bank dividend.** The last bank decision: how much to distribute. Gate: `dividendGate` (equity>0 + shares outstanding). Seam: `commitDividends` in `ignition.ts`. Same author-or-fallback pattern.
-3. **Government.** Robin's named next agent. Fiscal policy — tax/transfers. There is a `government` holder (`world.government`) and `bridge/spend.ts` already references it. No fiscal gates yet; this is the most greenfield (gates may need building first). `model/author.ts` carries over unchanged.
-4. **Entrepreneurs.** Invest/hire/price — higher call volume (several firms), so stage last; watch latency. Seams: `invest.ts`, `tech.ts` (`runTech` is already async + brain-wired as a veto; upgrade to author).
-5. **A unified `--live` living-town run** so authored *lending* fires live, not just rate (point `runLive` at an `ignition`-style loop with `ctx.client`, or wire `runBankRates`+equity into one driver).
+0. **PR + merge the dividend branch** (`bank-llm-dividend`, phase 4). Branched off `main`, 217/0, byte-identical. Mirror the phase-3 flow: push, open PR → `main`, merge.
+1. **Government.** Robin's named next agent. Fiscal policy — tax/transfers. There is a `government` holder (`world.government`) and `bridge/spend.ts` already references it. No fiscal gates yet; this is the most greenfield (gates may need building first). `model/author.ts` carries over unchanged.
+2. **Entrepreneurs.** Invest/hire/price — higher call volume (several firms), so stage last; watch latency. Seams: `invest.ts`, `tech.ts` (`runTech` is already async + brain-wired as a veto; upgrade to author).
+3. **A unified `--live` living-town run** so authored *lending* and *dividend* fire live, not just rate (point `runLive` at an `ignition`-style loop with `ctx.client`, or wire `runBankRates`+equity into one driver).
 
 ## The payoff that ties back to the comonadic conjecture
 

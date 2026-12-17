@@ -363,12 +363,24 @@ export function depositMineGate(
   return ok({ tag: "depositMine", mine: mineId, bank, shares });
 }
 
-export function dividendGate(world: World, bank: BankId): GateResult {
+/** The bank's dividend. `amount` is the total to distribute pro-rata; omit it
+ *  for the full-equity payout (the scripted default, byte-identical to before).
+ *  An authored amount is a genuine decision bounded by solvency: it may not be
+ *  negative, and it may not exceed equity — paying out more than you own would
+ *  drive the bank insolvent, so the gate refuses it (a position, not a throw). */
+export function dividendGate(world: World, bank: BankId, amount?: Money): GateResult {
   const b = world.banks[bank];
   if (!b) return refused(`no bank ${bank}`);
   if (b.equity <= 0) return refused(`${bank} equity is ${b.equity}`);
   if (b.sharesOutstanding <= 0) return refused(`${bank} has no shares outstanding`);
-  return ok({ tag: "dividend", bank });
+  const payout = amount ?? b.equity;
+  if (!Number.isInteger(payout) || payout < 0) {
+    return refused(`dividend ${payout} must be a non-negative integer`);
+  }
+  if (payout > b.equity) {
+    return refused(`dividend ${payout} exceeds ${bank} equity ${b.equity}`);
+  }
+  return ok({ tag: "dividend", bank, amount: payout });
 }
 
 /** A direct ore sale from a mine to a buyer. The mine must be privately held
