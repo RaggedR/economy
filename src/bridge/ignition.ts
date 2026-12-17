@@ -24,6 +24,7 @@ import { commitOpening } from "./scheduler.ts";
 import { runStaple, type StapleBid } from "./staple.ts";
 import type { HarnessCtx } from "./harness.ts";
 import {
+  assessTaxGate,
   dividendGate,
   postGoodGate,
   postInventoryGate,
@@ -44,6 +45,7 @@ import { runLending } from "./lend.ts";
 import { runEquityDay } from "./equity.ts";
 import { decidePayout } from "./bankdividend.ts";
 import { decideTransfer } from "./govtransfer.ts";
+import { decideTaxRate } from "./govtax.ts";
 import { runBankRates } from "./bankrate.ts";
 import { remainderDraws } from "../world/purses.ts";
 import { loadWorld, saveWorld } from "../world/store.ts";
@@ -280,6 +282,11 @@ export type IgnitionOpts = {
   invest?: boolean;
   births?: boolean;
   dividend?: boolean;
+  /** Tax day: on --live the government authors a per-unit sales tax rate and
+   *  every solvent firm is assessed before the opening fold, so the fold collects
+   *  it to the treasury this month. --live only and off by default, so the
+   *  scripted taxOwed fixture and the byte-identical replay are untouched. */
+  tax?: boolean;
   /** Bank rate day: on --live each bank authors its loan rate at the top of the
    *  month (as the scheduler's monthly turn does). --live only and off by
    *  default, so scripted fixtures and the byte-identical replay are untouched. */
@@ -313,6 +320,27 @@ async function commitDividends(ctx: HarnessCtx): Promise<void> {
     const payout = await decidePayout(ctx, world, bank);
     const gate = dividendGate(world, bank, payout ?? undefined);
     if (!gate.ok) continue;
+    commitEngine(
+      { world: ctx.worldPath, journal: ctx.journalPath },
+      gate.effect,
+      ctx.ids,
+      ctx.clock,
+    );
+  }
+}
+
+/** On --live the GOVERNMENT AUTHORS a per-unit sales tax rate, then every solvent
+ *  firm is assessed (taxOwed += rate × sales) before the opening fold, so the
+ *  fold collects it to the treasury this same month. Off --live, or on a refused
+ *  or undecodable rate, `decideTaxRate` returns null and no assessment is made —
+ *  byte-identical to before. A firm with no sales (amount 0) is a quiet skip. */
+async function commitTax(ctx: HarnessCtx): Promise<void> {
+  const rate = await decideTaxRate(ctx, loadWorld(ctx.worldPath));
+  if (rate === null) return;
+  for (const firmId of Object.keys(loadWorld(ctx.worldPath).firms).sort()) {
+    const gate = assessTaxGate(loadWorld(ctx.worldPath), firmId, rate);
+    if (!gate.ok) continue;
+    if (gate.effect.tag === "assessTax" && gate.effect.amount === 0) continue;
     commitEngine(
       { world: ctx.worldPath, journal: ctx.journalPath },
       gate.effect,
@@ -360,6 +388,11 @@ export async function runIgnition(
   const invest = !!(opts.invest && opts.spend);
   const tracker = invest ? newInvestTracker() : null;
   for (let i = 0; i < months; i++) {
+    // --live only: the government assesses tax BEFORE the opening fold, so the
+    // fold collects this month's assessment to the treasury (which the transfer
+    // can then spend). Skipped without a client, so the scripted town and the
+    // byte-identical replay are untouched.
+    if (ctx.client && opts.tax) await commitTax(ctx);
     commitOpening(ctx);
     // --live only: the bank authors its rate and the government its transfer at
     // the top of the month. Both are skipped without a client, so the scripted

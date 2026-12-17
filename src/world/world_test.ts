@@ -9,6 +9,7 @@
 
 import { assertEquals, assertThrows } from "jsr:@std/assert@1";
 import {
+  assessTaxGate,
   depositMineGate,
   dividendGate,
   type GateResult,
@@ -23,6 +24,7 @@ import {
   writeOffGate,
 } from "./gates.ts";
 import { monthSeed, storySeed } from "./seed.ts";
+import { metropolisSeed } from "./metropolis.ts";
 import type { Effect, World } from "./types.ts";
 import {
   applyEffect,
@@ -309,6 +311,23 @@ Deno.test("a transfer pays every living household and the government funds the w
     govBefore - (w.government.deposits.a + w.government.deposits.b),
     per * living.length,
   );
+});
+
+Deno.test("a tax assessment raises taxOwed and moves no money", () => {
+  let w = metropolisSeed();
+  const firmId = Object.keys(w.firms).sort()[0];
+  w.firms[firmId].salesLastMonth = 4;
+  const owedBefore = w.firms[firmId].taxOwed;
+  const govBefore = w.government.deposits.a + w.government.deposits.b;
+  const firmCashBefore = w.firms[firmId].deposits.a + w.firms[firmId].deposits.b;
+
+  // applyEffect runs assertInvariant internally; an assessment that leaked money
+  // would throw. taxOwed is an accrual, so no money moves and no line is booked.
+  w = applyEffect(w, held(assessTaxGate(w, firmId, 5))); // amount = 5 × 4 = 20
+
+  assertEquals(w.firms[firmId].taxOwed, owedBefore + 20);
+  assertEquals(w.government.deposits.a + w.government.deposits.b, govBefore);
+  assertEquals(w.firms[firmId].deposits.a + w.firms[firmId].deposits.b, firmCashBefore);
 });
 
 Deno.test("seizing a house writes the loan off and gives the house to the bank", () => {

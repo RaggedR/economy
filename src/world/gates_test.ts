@@ -4,6 +4,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   acceptDebtGate,
+  assessTaxGate,
   depositMineGate,
   dividendGate,
   type GateResult,
@@ -20,6 +21,7 @@ import {
   writeOffGate,
 } from "./gates.ts";
 import { monthSeed, purseSeed, storySeed } from "./seed.ts";
+import { metropolisSeed } from "./metropolis.ts";
 import { collateralValue, markedMineBase } from "./world.ts";
 import type { World } from "./types.ts";
 
@@ -196,6 +198,29 @@ Deno.test("a government transfer is bounded by the budget: affordable ok, over-b
   assertEquals(why(transferGate(w, perHead + 100)).includes("exceeds"), true);
   // Negative is refused.
   assertEquals(transferGate(w, -1).ok, false);
+});
+
+Deno.test("a tax assessment scales with sales; a folded firm and a negative rate are refused", () => {
+  const w = metropolisSeed();
+  const firmId = Object.keys(w.firms).sort()[0];
+  w.firms[firmId].salesLastMonth = 10;
+
+  // amount = rate × sales
+  const g = assessTaxGate(w, firmId, 3);
+  assertEquals(g.ok && g.effect.tag === "assessTax" && g.effect.amount, 30);
+
+  // zero sales → a legal no-op (amount 0)
+  w.firms[firmId].salesLastMonth = 0;
+  const z = assessTaxGate(w, firmId, 3);
+  assertEquals(z.ok && z.effect.tag === "assessTax" && z.effect.amount, 0);
+
+  // a negative rate is refused
+  assertEquals(assessTaxGate(w, firmId, -1).ok, false);
+
+  // a folded firm is not assessed
+  w.firms[firmId].folded = true;
+  assertEquals(assessTaxGate(w, firmId, 3).ok, false);
+  assertEquals(why(assessTaxGate(w, firmId, 3)).includes("folded"), true);
 });
 
 Deno.test("ore cannot be posted beyond the stock or from a mine the bank does not hold", () => {

@@ -1075,6 +1075,22 @@ function applyBare(world: World, effect: Effect): { world: World; lines: FlowEnt
       }
       return { world: next, lines };
     }
+    case "assessTax": {
+      // taxOwed is an accrual, not money: raising it moves no deposits and is
+      // not in anyone's NFA, so there are no flow lines. The money moves later,
+      // when the fold pays taxOwed → gov on the "tax" row. The amount is added
+      // to the standing liability, so an unpaid carry is not erased.
+      const firm = world.firms[effect.firm];
+      if (!firm) throw new LeakError(`no firm ${effect.firm}`);
+      const next = {
+        ...world,
+        firms: {
+          ...world.firms,
+          [effect.firm]: { ...firm, taxOwed: firm.taxOwed + effect.amount },
+        },
+      };
+      return { world: next, lines: [] };
+    }
     case "post": {
       // The gate's listing id is a placeholder. Minting here keeps two posts
       // gated against the same world from colliding, and consumes nextId.
