@@ -69,7 +69,15 @@ export async function runSpend(
         },
         0,
       );
-    if (act.tag === "refused") throw new Error(`${order.person}: ${act.reason}`);
+    if (act.tag === "refused") {
+      // A brain veto is the household DECLINING to spend — a legitimate
+      // demand-side choice, already recorded in the intent log, not an error:
+      // skip it and let the town go on. Without a brain (scripted), a refusal is
+      // a gate refusal — the policy ordered something illegal — and must throw,
+      // as before, so scripted runs stay byte-identical.
+      if (ctx.brain) continue;
+      throw new Error(`${order.person}: ${act.reason}`);
+    }
     acts.push(act);
   }
   return acts;

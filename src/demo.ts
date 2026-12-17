@@ -332,7 +332,11 @@ export async function runLive(opts: LiveOpts): Promise<number> {
  *  the government authors its fiscal transfer, all against a real model and all
  *  disposed by their gates. Real ids and clock; demo-out/live-town is not part of
  *  the byte-identical replay. The recorded reply trace is written for replay. */
-export async function runLiveTown(opts: LiveOpts, months = 1): Promise<number> {
+export async function runLiveTown(
+  opts: LiveOpts,
+  months = 1,
+  spend = false,
+): Promise<number> {
   const ids = realIds();
   const clock = realClock();
   try {
@@ -358,6 +362,11 @@ export async function runLiveTown(opts: LiveOpts, months = 1): Promise<number> {
       rates: true,
       tax: true,
       transfer: true,
+      // --spend adds the household discretionary pass (luxury/nightclub/tuition/
+      // cure), which drives the brain-veto purchase leaves — many more model
+      // calls per month, but it is what produces the firm sales the tax then
+      // assesses. A declined buy is skipped, not an abort (see spend.ts).
+      spend,
     });
     Deno.writeTextFileSync(
       "demo-out/live-town/decisions.json",
@@ -389,7 +398,7 @@ export async function start(argv: string[], live?: LiveOpts): Promise<number> {
     if (argv.includes("--town")) {
       const i = argv.indexOf("--months");
       const months = i >= 0 ? Math.max(1, parseInt(argv[i + 1] ?? "1", 10) || 1) : 1;
-      return runLiveTown(opts, months);
+      return runLiveTown(opts, months, argv.includes("--spend"));
     }
     return runLive(opts);
   }
