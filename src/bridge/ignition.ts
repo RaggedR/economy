@@ -44,6 +44,7 @@ import { runLending } from "./lend.ts";
 import { runEquityDay } from "./equity.ts";
 import { decidePayout } from "./bankdividend.ts";
 import { decideTransfer } from "./govtransfer.ts";
+import { runBankRates } from "./bankrate.ts";
 import { remainderDraws } from "../world/purses.ts";
 import { loadWorld, saveWorld } from "../world/store.ts";
 import { bakeStaple, firmOutput, stapleOutput, tuitionOutput } from "../world/tech.ts";
@@ -279,6 +280,10 @@ export type IgnitionOpts = {
   invest?: boolean;
   births?: boolean;
   dividend?: boolean;
+  /** Bank rate day: on --live each bank authors its loan rate at the top of the
+   *  month (as the scheduler's monthly turn does). --live only and off by
+   *  default, so scripted fixtures and the byte-identical replay are untouched. */
+  rates?: boolean;
   /** Fiscal transfer: on --live the government authors a per-household stimulus
    *  at the top of each month, bounded by its budget. --live only and off by
    *  default, so every scripted fixture and the byte-identical replay are
@@ -356,6 +361,10 @@ export async function runIgnition(
   const tracker = invest ? newInvestTracker() : null;
   for (let i = 0; i < months; i++) {
     commitOpening(ctx);
+    // --live only: the bank authors its rate and the government its transfer at
+    // the top of the month. Both are skipped without a client, so the scripted
+    // town and the byte-identical replay are untouched.
+    if (ctx.client && opts.rates) await runBankRates(ctx);
     if (ctx.client && opts.transfer) await commitTransfer(ctx);
     commitBake(ctx);
     if (opts.spend) commitProduce(ctx);

@@ -76,6 +76,12 @@ targets) are future phases; see Next.
 - Underwriting: where the script lends the LTV max (500) as a one-month lump, qwen
   lent **250 over 25 months at 10/month** — a conservative, amortised loan the gate
   approved. Real underwriting judgment.
+- **Unified live town** (`demo.ts:runLiveTown`, 1 month, metropolis, 78 model calls):
+  banks differentiated **95 vs 96**; the government, reading its empty treasury,
+  authored **transfer 0** on its own (the model declining, not just the gate
+  refusing); 75 households fed; the brain confirmed all 75 staple purchases;
+  **reconciliation OK, 0 alarms**. The authored path (rate, transfer) and the veto
+  path (staple confirms) ran side by side in one live month, all 78 replies recorded.
 
 ## ✅ DONE: lending branch merged (was: rebase + PR)
 
@@ -94,10 +100,10 @@ decision to author is the bank dividend (Next step 1 below).
 - `src/bridge/bankrate.ts` — authored loan rate. `runBankRates(ctx)` loops the banks.
 - `src/bridge/bankloan.ts` — authored underwriting. `loanAskLive(ctx, world, borrower, bank)`.
 
-### The two monthly drivers — do not confuse them
-- **`scheduler.ts:runMonth(ctx)`** — one month; what the `--live` demo (`demo.ts:runLive`) runs. **Rate-setting is wired here**, end of month before the auditor.
-- **`ignition.ts:runIgnition(ctx, months, opts)`** — the batch/living-town loop; what `ignite.ts` and the welfare `sweep.ts` run. **Equity-day lending is wired here** (`runEquityDay`, now async on the lending branch).
-- `--live` currently runs `runMonth`, so authored *rates* fire live but authored *lending* (equity day) only fires through `runIgnition` with `ctx.client`. A unified `--live` living-town run is not built yet (see Next).
+### The three live drivers — do not confuse them
+- **`scheduler.ts:runMonth(ctx)`** — one month; what `demo.ts:runLive` runs. Rate-setting is wired here too (end of month). The original single-month `--live`.
+- **`ignition.ts:runIgnition(ctx, months, opts)`** — the batch/living-town loop; what `ignite.ts` and the welfare `sweep.ts` run. **Equity-day lending** (`runEquityDay`), **dividend** (`commitDividends`), **authored rates** (`opts.rates`) and the **government transfer** (`opts.transfer`) are all wired here — the last two at the top of each month, `--live`-only.
+- **`demo.ts:runLiveTown(opts, months)`** — the unified `--live` living town (`--live --town [--months N]`). Runs `runIgnition` with a live client; currently `{rates, transfer}` (the two levers that fire every month). The special-day levers (dividend at month 12/24, equity-day lending) and `spend` (which drives the brain-veto household *purchase* leaves — a heavier integration) are NOT in the default opt set yet; widen it + raise `--months` to reach them. **This is what to grow for the fuller live town.**
 
 ## How to run live
 
@@ -107,6 +113,18 @@ can't author):
 nc -z 127.0.0.1 11435 || ssh -f -N -L 11435:127.0.0.1:11434 kerry   # see ~/git/kerry/local-llm/SETUP.md
 ```
 Then a live client is `openLiveClient({ baseUrl: "http://127.0.0.1:11435/v1", apiKey: "ollama", model: "qwen2.5:14b" })`. Latency ~7–9s/call; record once, replay free.
+
+Two live entry points (env vars feed `liveOptsFromEnv`):
+```bash
+# single scheduler month (rates authored, household veto):
+ECONOMY_API_KEY=ollama ECONOMY_BASE_URL=http://127.0.0.1:11435/v1 ECONOMY_MODEL=qwen2.5:14b \
+  deno task live
+# unified living town (rates + government transfer authored; add --months N):
+ECONOMY_API_KEY=ollama ECONOMY_BASE_URL=http://127.0.0.1:11435/v1 ECONOMY_MODEL=qwen2.5:14b \
+  deno run -A src/demo.ts --live --town --months 1
+```
+A town month is ~78 calls (2 rates + 1 transfer + one brain confirm per household),
+so ~10 min at this latency; the recorded trace lands in `demo-out/live-town/decisions.json`.
 
 ## Gotchas
 
@@ -121,7 +139,7 @@ Then a live client is `openLiveClient({ baseUrl: "http://127.0.0.1:11435/v1", ap
 0. **PR + merge the transfer branch** (`gov-llm-transfer`, phase 5). Branched off `main`, 225/0, byte-identical. Mirror the phase-3/4 flow: push, open PR → `main`, merge.
 1. **More government levers.** The transfer is the government's *first* decision; the fuller fiscal agent wants (a) a **tax rate** — the biggest build, since `firm.taxOwed` is a fixture today (set at seed, decremented in the fold at `fold.ts`), so it needs a rate param + an assessment step + a `taxRateGate`, and it touches conservation and many goldens; (b) richer transfer targeting (means-tested, not flat). `model/author.ts` carries over unchanged; only the prompt/decoder/gate are new each time.
 2. **Entrepreneurs.** Invest/hire/price — higher call volume (several firms), so stage last; watch latency. Seams: `invest.ts`, `tech.ts` (`runTech` is already async + brain-wired as a veto; upgrade to author).
-3. **A unified `--live` living-town run** so authored *lending*, *dividend*, and *transfer* fire live, not just rate (point `runLive` at an `ignition`-style loop with `ctx.client`, or wire `runBankRates`+equity+transfer into one driver). Note the transfer is already wired into `runIgnition` behind `opts.transfer`+`ctx.client`, so an `ignition`-style `--live` driver gets it for free.
+3. **Grow the unified `--live` living town.** The driver exists (`demo.ts:runLiveTown`, `--live --town`) and is live-verified for the two every-month levers (rates + transfer). What remains: (a) add `spend` so the household brain-veto *purchase* leaves run live — the one integration that misbehaved on the first attempt (a leaf asked to buy, not to veto); (b) raise `--months` past 12 and widen the opt set to `{dividend, equity, lend, invest, births}` so the special day fires and authored lending/dividend run live too; (c) fund the treasury (see tax, step 1) so the transfer actually *lands* rather than authoring 0 on an empty budget.
 
 ## The payoff that ties back to the comonadic conjecture
 
