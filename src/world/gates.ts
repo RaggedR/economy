@@ -407,6 +407,22 @@ export function transferGate(world: World, amount: Money): GateResult {
   return ok({ tag: "transfer", amount });
 }
 
+/** A tax assessment on one firm at the government's authored per-unit `rate`.
+ *  The increment added to the firm's taxOwed is `rate × salesLastMonth` — a tax
+ *  that scales with activity. The rate may not be negative; a folded firm is not
+ *  assessed. A rate or sales of zero is a legal no-op (amount 0). */
+export function assessTaxGate(world: World, firmId: Id, rate: Money): GateResult {
+  if (!Number.isInteger(rate) || rate < 0) {
+    return refused(`tax rate ${rate} must be a non-negative integer`);
+  }
+  const firm = world.firms[firmId];
+  if (!firm) return refused(`no firm ${firmId}`);
+  if (firm.folded) return refused(`${firmId} has folded`);
+  const amount = rate * firm.salesLastMonth;
+  if (!Number.isSafeInteger(amount)) return refused("rate × sales is not a safe integer");
+  return ok({ tag: "assessTax", firm: firmId, amount });
+}
+
 /** A direct ore sale from a mine to a buyer. The mine must be privately held
  *  (not deposited at, or owned by, a bank), the buyer must be able to fund it,
  *  and the sale cannot exceed the stock. The money reaches the owner. */

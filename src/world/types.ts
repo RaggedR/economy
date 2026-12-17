@@ -401,6 +401,11 @@ export type Effect =
   // from its own deposits — a demand injection (stimulus). The gate bounds it by
   // what the government can afford. The authored lever of the government agent.
   | { tag: "transfer"; amount: Money }
+  // A tax assessment: `amount` is ADDED to a firm's taxOwed (the increment this
+  // period, = the authored rate × the firm's sales). taxOwed is an accrual, not a
+  // net-financial-asset instrument, so this moves no money and records no flow
+  // line; the money moves later when the fold pays taxOwed → gov on the "tax" row.
+  | { tag: "assessTax"; firm: Id; amount: Money }
   | { tag: "setLoanRate"; bank: BankId; rate: Rate }
   | { tag: "draw"; firm: Id; owner: Id; amount: Money }
   | {

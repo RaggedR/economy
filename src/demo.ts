@@ -345,14 +345,18 @@ export async function runLiveTown(opts: LiveOpts, months = 1): Promise<number> {
       client,
     };
     p(`live town  ${raw.name}  ${months} month(s)`);
-    // The levers that fire EVERY month are the two pure-author ones: the bank's
-    // rate and the government's transfer. The special-day levers (dividend,
-    // equity-day lending) only fire at month 12/24/…, and `spend` drives the
-    // brain-veto household leaves — a heavier integration for a longer run. So a
-    // short live town exercises rates + transfer; pass more months (and extend
-    // this opt set) to reach the special day.
+    // The levers that fire EVERY month are the pure-author ones: the bank's
+    // rate, and the government's tax (assessed at month top) and transfer. The
+    // special-day levers (dividend, equity-day lending) only fire at month
+    // 12/24/…, and `spend` drives the brain-veto household leaves — a heavier
+    // integration for a longer run. So a short live town exercises rates + tax +
+    // transfer; pass more months (and extend this opt set) to reach the special
+    // day. Note: without `spend` the firms post no sales, so the authored tax
+    // assesses 0 on a fresh town — the decision fires live, the collection waits
+    // on sales.
     const lines = await runIgnition(ctx, months, {
       rates: true,
+      tax: true,
       transfer: true,
     });
     Deno.writeTextFileSync(

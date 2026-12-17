@@ -58,16 +58,21 @@ Two kinds of model call share one recorded client:
 | 2 | bank AUTHORS its loan rate (`bridge/bankrate.ts`), wired into the monthly turn | **on `main`** (PR #7, merged) |
 | 3 | bank AUTHORS its underwriting (`bridge/bankloan.ts`) through `requestLoanGate` | **on `main`** (PR #8, squash-merged `948d28e`, 17 Dec 2026) |
 | 4 | bank AUTHORS its dividend payout (`bridge/bankdividend.ts`) through `dividendGate` | **on `main`** (PR #9, squash-merged `2cb2b42`, 17 Dec 2026) |
-| 5 | GOVERNMENT AUTHORS a fiscal transfer (`bridge/govtransfer.ts`) through `transferGate` | **branch `gov-llm-transfer`** (not yet PR'd) |
+| 5 | GOVERNMENT AUTHORS a fiscal transfer (`bridge/govtransfer.ts`) through `transferGate` | **on `main`** (PR #10, `82c6026`) |
+| 5½ | unified `--live` living town (`demo.ts:runLiveTown`, `--live --town`) — rates+tax+transfer authored in one live run | **on `main`** (PR #11, `19cd860`) |
+| 6 | GOVERNMENT AUTHORS a sales tax rate (`bridge/govtax.ts`) through `assessTaxGate` | **branch `gov-llm-tax`** (not yet PR'd) |
 
-Full suite 225/0 on the transfer branch; `verify.sh` byte-identical throughout.
+Full suite 232/0 on the tax branch; `verify.sh` byte-identical throughout.
 Phases 1–4 complete and merged — the bank is a fully LLM-authored strategic
 agent; every decision it has is a `model/author.ts` proposal a smart-constructor
-gate disposes. **The bank is done.** Phase 5 opens the **government**: its first
-authored lever is a per-household fiscal transfer (a demand injection), wired
-`--live`-only behind `opts.transfer` in `runIgnition` so scripted fixtures are
-untouched. The government's remaining fiscal levers (tax rate, more transfer
-targets) are future phases; see Next.
+gate disposes. **The bank is done.** The **government** now has TWO authored
+levers: a per-household fiscal **transfer** (phase 5, merged) and a per-unit
+sales **tax rate** (phase 6, this branch). Tax fills the treasury the transfer
+spends — assessed at month top (`assessTax`: taxOwed += rate × sales, an accrual
+that moves no money and needs no flow row), collected by the fold, then available
+to the transfer the same month. All `--live`-only behind their opts
+(`opts.tax`/`opts.transfer`) in `runIgnition`, so scripted fixtures are untouched.
+Remaining government work: richer transfer targeting (means-tested); see Next.
 
 ### Live-verified behaviours (qwen2.5:14b)
 - Rate: cut bank a 100→95; banks a/b chose 95 vs 96 (differentiation).
@@ -76,12 +81,16 @@ targets) are future phases; see Next.
 - Underwriting: where the script lends the LTV max (500) as a one-month lump, qwen
   lent **250 over 25 months at 10/month** — a conservative, amortised loan the gate
   approved. Real underwriting judgment.
-- **Unified live town** (`demo.ts:runLiveTown`, 1 month, metropolis, 78 model calls):
-  banks differentiated **95 vs 96**; the government, reading its empty treasury,
-  authored **transfer 0** on its own (the model declining, not just the gate
-  refusing); 75 households fed; the brain confirmed all 75 staple purchases;
-  **reconciliation OK, 0 alarms**. The authored path (rate, transfer) and the veto
-  path (staple confirms) ran side by side in one live month, all 78 replies recorded.
+- **Unified live town** (`demo.ts:runLiveTown`, 1 month, metropolis, 79 model calls):
+  the government authored a **tax rate of 2**; banks differentiated **95 vs 96**;
+  the government authored **transfer 0** reading its empty treasury (the model
+  declining, not just the gate refusing); 75 households fed; the brain confirmed
+  all 75 staple purchases; **reconciliation OK, 0 alarms**. The authored path (tax,
+  rates, transfer) and the veto path (staple confirms) ran side by side in one live
+  month, all 79 replies recorded. Note: on a fresh town firms have no sales, so the
+  tax of 2 assessed 0 — the decision fires live, the collection waits on sales
+  (needs `spend`; the scripted end-to-end `govtax_test` seeds sales and shows the
+  treasury funded).
 
 ## ✅ DONE: lending branch merged (was: rebase + PR)
 
@@ -103,7 +112,7 @@ decision to author is the bank dividend (Next step 1 below).
 ### The three live drivers — do not confuse them
 - **`scheduler.ts:runMonth(ctx)`** — one month; what `demo.ts:runLive` runs. Rate-setting is wired here too (end of month). The original single-month `--live`.
 - **`ignition.ts:runIgnition(ctx, months, opts)`** — the batch/living-town loop; what `ignite.ts` and the welfare `sweep.ts` run. **Equity-day lending** (`runEquityDay`), **dividend** (`commitDividends`), **authored rates** (`opts.rates`) and the **government transfer** (`opts.transfer`) are all wired here — the last two at the top of each month, `--live`-only.
-- **`demo.ts:runLiveTown(opts, months)`** — the unified `--live` living town (`--live --town [--months N]`). Runs `runIgnition` with a live client; currently `{rates, transfer}` (the two levers that fire every month). The special-day levers (dividend at month 12/24, equity-day lending) and `spend` (which drives the brain-veto household *purchase* leaves — a heavier integration) are NOT in the default opt set yet; widen it + raise `--months` to reach them. **This is what to grow for the fuller live town.**
+- **`demo.ts:runLiveTown(opts, months)`** — the unified `--live` living town (`--live --town [--months N]`). Runs `runIgnition` with a live client; currently `{rates, tax, transfer}` (the levers that fire every month). The special-day levers (dividend at month 12/24, equity-day lending) and `spend` (which drives the brain-veto household *purchase* leaves — a heavier integration) are NOT in the default opt set yet; widen it + raise `--months` to reach them. **This is what to grow for the fuller live town.**
 
 ## How to run live
 
@@ -137,7 +146,7 @@ so ~10 min at this latency; the recorded trace lands in `demo-out/live-town/deci
 ## Next steps (in reuse-order)
 
 0. **PR + merge the transfer branch** (`gov-llm-transfer`, phase 5). Branched off `main`, 225/0, byte-identical. Mirror the phase-3/4 flow: push, open PR → `main`, merge.
-1. **More government levers.** The transfer is the government's *first* decision; the fuller fiscal agent wants (a) a **tax rate** — the biggest build, since `firm.taxOwed` is a fixture today (set at seed, decremented in the fold at `fold.ts`), so it needs a rate param + an assessment step + a `taxRateGate`, and it touches conservation and many goldens; (b) richer transfer targeting (means-tested, not flat). `model/author.ts` carries over unchanged; only the prompt/decoder/gate are new each time.
+1. **More government levers.** The transfer (phase 5) and the sales tax (phase 6) are done. Remaining: (a) richer **transfer targeting** — means-tested rather than flat per-household; (b) the tax base feared "touches conservation + many goldens" never bit — because `taxOwed` is an accrual (not in NFA), `assessTax` moves no money, needs no flow row, and stays byte-identical behind `opts.tax`. The same accrual trick fits any future levy. `model/author.ts` carries over unchanged; only the prompt/decoder/gate are new each time.
 2. **Entrepreneurs.** Invest/hire/price — higher call volume (several firms), so stage last; watch latency. Seams: `invest.ts`, `tech.ts` (`runTech` is already async + brain-wired as a veto; upgrade to author).
 3. **Grow the unified `--live` living town.** The driver exists (`demo.ts:runLiveTown`, `--live --town`) and is live-verified for the two every-month levers (rates + transfer). What remains: (a) add `spend` so the household brain-veto *purchase* leaves run live — the one integration that misbehaved on the first attempt (a leaf asked to buy, not to veto); (b) raise `--months` past 12 and widen the opt set to `{dividend, equity, lend, invest, births}` so the special day fires and authored lending/dividend run live too; (c) fund the treasury (see tax, step 1) so the transfer actually *lands* rather than authoring 0 on an empty budget.
 
