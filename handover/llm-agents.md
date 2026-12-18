@@ -60,9 +60,14 @@ Two kinds of model call share one recorded client:
 | 4 | bank AUTHORS its dividend payout (`bridge/bankdividend.ts`) through `dividendGate` | **on `main`** (PR #9, squash-merged `2cb2b42`, 17 Dec 2026) |
 | 5 | GOVERNMENT AUTHORS a fiscal transfer (`bridge/govtransfer.ts`) through `transferGate` | **on `main`** (PR #10, `82c6026`) |
 | 5½ | unified `--live` living town (`demo.ts:runLiveTown`, `--live --town`) — rates+tax+transfer authored in one live run | **on `main`** (PR #11, `19cd860`) |
-| 6 | GOVERNMENT AUTHORS a sales tax rate (`bridge/govtax.ts`) through `assessTaxGate` | **branch `gov-llm-tax`** (not yet PR'd) |
+| 6 | GOVERNMENT AUTHORS a sales tax rate (`bridge/govtax.ts`) through `assessTaxGate` | **on `main`** (PR #12, `2dbd2b1`) |
+| 6½ | `--spend` living town: a brain veto during spend is the household declining, not an abort (`spend.ts`) | **on `main`** (PR #13, `f18bca7`) |
+| 7 | ENTREPRENEUR (tech firm) AUTHORS its product-line strategy (`bridge/techstrategy.ts`) through `strategyGate` | **working tree** (not yet committed, 18 Dec 2026) |
 
-Full suite 232/0 on the tax branch; `verify.sh` byte-identical throughout.
+Full suite **241/0** on `main` + phase 7; `verify.sh` byte-identical throughout.
+**Everything through phase 6½ is MERGED to `main`** — the stale "Next steps 0"
+below (PR the transfer branch) is already done; ignore it. Phase 7 is the first
+FIRM decision — the third strategic agent class after bank and government.
 Phases 1–4 complete and merged — the bank is a fully LLM-authored strategic
 agent; every decision it has is a `model/author.ts` proposal a smart-constructor
 gate disposes. **The bank is done.** The **government** now has TWO authored
@@ -91,6 +96,18 @@ Remaining government work: richer transfer targeting (means-tested); see Next.
   tax of 2 assessed 0 — the decision fires live, the collection waits on sales
   (needs `spend`; the scripted end-to-end `govtax_test` seeds sales and shows the
   treasury funded).
+- **Strategy (phase 7)**: a tech firm given one delivered line, pointed at qwen,
+  authored a valid gate-approved mode every call. **Prompt-sensitivity finding**:
+  the shipped prompt (which states "expanding commits you to wages you must fund")
+  yields a conservative **`stay`** in both a weak and a strong book; a leaner prompt
+  without that caveat yields **`expand`**. The model reasons; its choice tracks the
+  framing. The asymmetry is real — the prompt gives the firm the *downside* of
+  growth but no *upside* signal, because the firm's book exposes only its own sales,
+  never demand it could not meet. **Next refinement**: add an unmet-demand/sellout
+  field to `strategyPrompt` so the firm can weigh both sides (do NOT delete the
+  honest funding caveat to force a prettier demo — that is gaming it). On a fresh
+  town no firm has a delivered line, so the lever is a recorded no-op until a
+  generation is in play — same "fires live, bites later" shape as transfer/tax.
 
 ## ✅ DONE: lending branch merged (was: rebase + PR)
 
@@ -108,6 +125,8 @@ decision to author is the bank dividend (Next step 1 below).
 - `src/bridge/harness.ts` — `HarnessCtx.client?` (the raw seam) + `brain?`, both `--live` only.
 - `src/bridge/bankrate.ts` — authored loan rate. `runBankRates(ctx)` loops the banks.
 - `src/bridge/bankloan.ts` — authored underwriting. `loanAskLive(ctx, world, borrower, bank)`.
+- `src/bridge/govtransfer.ts` — authored fiscal transfer. `decideTransfer(ctx, world)`; the template the firm strategy copied.
+- `src/bridge/techstrategy.ts` — authored firm strategy (phase 7). `decideStrategy(ctx, world, firm)` → `strategyGate`; `commitStrategy` lives in `ignition.ts`.
 
 ### The three live drivers — do not confuse them
 - **`scheduler.ts:runMonth(ctx)`** — one month; what `demo.ts:runLive` runs. Rate-setting is wired here too (end of month). The original single-month `--live`.
@@ -145,9 +164,13 @@ so ~10 min at this latency; the recorded trace lands in `demo-out/live-town/deci
 
 ## Next steps (in reuse-order)
 
-0. **PR + merge the transfer branch** (`gov-llm-transfer`, phase 5). Branched off `main`, 225/0, byte-identical. Mirror the phase-3/4 flow: push, open PR → `main`, merge.
-1. **More government levers.** The transfer (phase 5) and the sales tax (phase 6) are done. Remaining: (a) richer **transfer targeting** — means-tested rather than flat per-household; (b) the tax base feared "touches conservation + many goldens" never bit — because `taxOwed` is an accrual (not in NFA), `assessTax` moves no money, needs no flow row, and stays byte-identical behind `opts.tax`. The same accrual trick fits any future levy. `model/author.ts` carries over unchanged; only the prompt/decoder/gate are new each time.
-2. **Entrepreneurs.** Invest/hire/price — higher call volume (several firms), so stage last; watch latency. Seams: `invest.ts`, `tech.ts` (`runTech` is already async + brain-wired as a veto; upgrade to author).
+0. **DONE — ignore.** The transfer branch (phase 5) and the tax branch (phase 6)
+   were both merged to `main` (#10, #12); the spend-veto fix landed too (#13). This
+   step is stale. **Phase 7 (entrepreneur strategy) is in the working tree, tested
+   241/0, byte-identical, NOT yet committed** — commit + PR → `main` mirroring the
+   phase-3/4 flow is the one open loop.
+1. **More government levers.** The transfer (phase 5) and the sales tax (phase 6) are done. Remaining: richer **transfer targeting** — means-tested rather than flat per-household. `taxOwed` is an accrual (not in NFA), so `assessTax` moves no money and stays byte-identical behind `opts.tax`; the same accrual trick fits any future levy. `model/author.ts` carries over unchanged; only the prompt/decoder/gate are new each time.
+2. **Entrepreneurs — STARTED (phase 7).** The tech firm now AUTHORS its strategy mode (stay/expand/upgrade) via `bridge/techstrategy.ts` → `strategyGate`, wired into `runIgnition` behind `opts.strategy` and into `runLiveTown`'s opt set. It mirrors the transfer pattern exactly (author → gate → `commitEngine(effect)`, no brain, cannot throw). **Remaining entrepreneur work**: (a) add an unmet-demand/sellout signal to `strategyPrompt` so the firm expands when warranted (see the prompt-sensitivity finding above); (b) the fuller invest/hire/price surface in `invest.ts` / `world/invest.ts` (`decideInvestment`) — higher call volume, several firms, watch latency; (c) a live town run where a tech firm actually has a delivered line, so the lever bites rather than no-ops.
 3. **Grow the unified `--live` living town.** The driver exists (`demo.ts:runLiveTown`, `--live --town`) and is live-verified for the every-month levers (rates + tax + transfer). `spend` is now unblocked too — `--live --town --spend` runs the household brain-veto *purchase* leaves; a declined buy is skipped, not an abort (the fix: a brain veto during spend is the household declining, `spend.ts`; without a brain a refusal still throws, so scripted is byte-identical). What remains: (a) a longer `--spend` run (≥2 months) to show the FULL loop land live — month 1's sales become month 2's tax base, which funds the treasury, which lets month 2's transfer actually pay out (on month 1 everything is 0 for want of prior sales); it is ~150–300 model calls/month at ~8s, so budget ~20–40 min; (b) raise `--months` past 12 and widen the opt set to `{dividend, equity, lend, invest, births}` so the special day fires and authored lending/dividend run live too.
 
 ## The payoff that ties back to the comonadic conjecture

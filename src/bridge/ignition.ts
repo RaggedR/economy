@@ -29,6 +29,7 @@ import {
   postGoodGate,
   postInventoryGate,
   postTuitionGate,
+  strategyGate,
   transferGate,
 } from "../world/gates.ts";
 import { markStarvation, starvationDeaths } from "../world/market.ts";
@@ -47,6 +48,7 @@ import { decidePayout } from "./bankdividend.ts";
 import { decideTransfer } from "./govtransfer.ts";
 import { decideTaxRate } from "./govtax.ts";
 import { runBankRates } from "./bankrate.ts";
+import { decideStrategy } from "./techstrategy.ts";
 import { remainderDraws } from "../world/purses.ts";
 import { loadWorld, saveWorld } from "../world/store.ts";
 import { bakeStaple, firmOutput, stapleOutput, tuitionOutput } from "../world/tech.ts";
@@ -296,6 +298,13 @@ export type IgnitionOpts = {
    *  default, so every scripted fixture and the byte-identical replay are
    *  untouched — like the authored dividend, it never fires without a client. */
   transfer?: boolean;
+  /** Strategy day: on --live each tech firm authors its product-line strategy
+   *  (stay / expand / upgrade) at the top of the month, bounded by `strategyGate`
+   *  (a firm with no delivered line, or a folded one, posts nothing). --live only
+   *  and off by default, so every scripted fixture and the byte-identical replay
+   *  are untouched — like the other authored levers, it never fires without a
+   *  client. */
+  strategy?: boolean;
   /** Lending day: wealthy savers lend idle cash to the cash-short firms that
    *  invest day would otherwise leave stranded. Rides on `invest` (it reads the
    *  same sellout tracker and funds firms up to invest's floor), which rides on
@@ -369,6 +378,32 @@ async function commitTransfer(ctx: HarnessCtx): Promise<void> {
   );
 }
 
+/** On --live each tech firm AUTHORS its product-line strategy and the gate-ok
+ *  posts are committed — the entrepreneur's lever, mirroring the government's
+ *  transfer. Firms are swept in id order so the recorded trace is deterministic.
+ *  Off --live, a refused, undecodable, or line-less proposal yields null and the
+ *  firm posts nothing — byte-identical to before. Fired at the top of the month,
+ *  so the offers stand before the invest/delivery pass. */
+async function commitStrategy(ctx: HarnessCtx): Promise<void> {
+  const firms = Object.values(loadWorld(ctx.worldPath).firms)
+    .filter((f) => f.kind === "tech")
+    .map((f) => f.id)
+    .sort();
+  for (const firm of firms) {
+    const world = loadWorld(ctx.worldPath);
+    const mode = await decideStrategy(ctx, world, firm);
+    if (mode === null) continue;
+    const gate = strategyGate(world, firm, mode);
+    if (!gate.ok) continue;
+    commitEngine(
+      { world: ctx.worldPath, journal: ctx.journalPath },
+      gate.effect,
+      ctx.ids,
+      ctx.clock,
+    );
+  }
+}
+
 /** `months` openings. Each one bakes before the bids, then draws. The month
  *  counter advances after the draw, so line 0 is the first opening. With
  *  `spend`, a discretionary pass sits between the staple fills and the draw —
@@ -399,6 +434,7 @@ export async function runIgnition(
     // town and the byte-identical replay are untouched.
     if (ctx.client && opts.rates) await runBankRates(ctx);
     if (ctx.client && opts.transfer) await commitTransfer(ctx);
+    if (ctx.client && opts.strategy) await commitStrategy(ctx);
     commitBake(ctx);
     if (opts.spend) commitProduce(ctx);
     const world = loadWorld(ctx.worldPath);

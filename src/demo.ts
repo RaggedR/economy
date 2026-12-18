@@ -362,6 +362,10 @@ export async function runLiveTown(
       rates: true,
       tax: true,
       transfer: true,
+      // Each tech firm authors its product-line strategy (stay/expand/upgrade).
+      // On a fresh town no firm has a delivered line, so the gate refuses and
+      // the decision is a no-op; the lever bites once a generation is in play.
+      strategy: true,
       // --spend adds the household discretionary pass (luxury/nightclub/tuition/
       // cure), which drives the brain-veto purchase leaves — many more model
       // calls per month, but it is what produces the firm sales the tax then
