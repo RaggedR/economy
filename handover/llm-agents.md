@@ -98,16 +98,28 @@ Remaining government work: richer transfer targeting (means-tested); see Next.
   treasury funded).
 - **Strategy (phase 7)**: a tech firm given one delivered line, pointed at qwen,
   authored a valid gate-approved mode every call. **Prompt-sensitivity finding**:
-  the shipped prompt (which states "expanding commits you to wages you must fund")
-  yields a conservative **`stay`** in both a weak and a strong book; a leaner prompt
-  without that caveat yields **`expand`**. The model reasons; its choice tracks the
-  framing. The asymmetry is real — the prompt gives the firm the *downside* of
-  growth but no *upside* signal, because the firm's book exposes only its own sales,
-  never demand it could not meet. **Next refinement**: add an unmet-demand/sellout
-  field to `strategyPrompt` so the firm can weigh both sides (do NOT delete the
-  honest funding caveat to force a prettier demo — that is gaming it). On a fresh
-  town no firm has a delivered line, so the lever is a recorded no-op until a
-  generation is in play — same "fires live, bites later" shape as transfer/tax.
+  the original prompt gave only the *downside* of growth ("expanding commits you to
+  wages you must fund") and qwen held (`stay`) regardless of its book — because the
+  firm's own book exposes only its sales, never demand it could not meet.
+- **Strategy demand signal (phase 7½, DONE this session)**: a tech firm sells no
+  shelf good, so it has NO own-sellout signal (`producerOf("tech")` is null). The
+  right demand signal is *downstream*: are the producers its machines supply selling
+  out? Added `producerHeat(tracker, window)` (`bridge/invest.ts`) = total recent
+  producer sellouts, threaded through `commitStrategy → decideStrategy →
+  strategyPrompt` as an optional `heat`. Available only when the invest tracker is
+  live (`opts.invest && opts.spend`); at month-top it holds the PRIOR months'
+  sellouts. **Second finding**: qwen reacts to the *presence* of the growth framing,
+  not its magnitude — with the demand line shown it expanded even at heat=0 (into
+  zero demand, the over-expansion the demand paper warns of). Fix = present the
+  upside line **only when `heat > 0`** (there is genuinely unmet demand); at heat=0
+  the firm sees the plain conservative case. NOT a wording trick — claiming demand
+  that does not exist is simply false. Live-verified it now discriminates:
+  heat none/0 → `stay`, heat 2/8 → `expand`. The flip rides on the real sellout
+  data, not the phrasing. **Refinement left**: scope heat per machine-type (retail
+  machines → shops, hospitality → clubs) instead of town-wide; and align the
+  heat>0 bar with `params.investTriggerSellouts` (the scripted invest trigger's bar).
+  On a fresh town no firm has a delivered line, so the lever is a recorded no-op
+  until a generation is in play — same "fires live, bites later" shape as transfer/tax.
 
 ## ✅ DONE: lending branch merged (was: rebase + PR)
 

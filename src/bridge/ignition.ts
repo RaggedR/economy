@@ -41,7 +41,7 @@ import {
   nextStaplePrice,
 } from "../world/policy.ts";
 import { runSpend } from "./spend.ts";
-import { newInvestTracker, observeSellouts, runInvestDay } from "./invest.ts";
+import { type InvestTracker, newInvestTracker, observeSellouts, producerHeat, runInvestDay } from "./invest.ts";
 import { runLending } from "./lend.ts";
 import { runEquityDay } from "./equity.ts";
 import { decidePayout } from "./bankdividend.ts";
@@ -381,17 +381,21 @@ async function commitTransfer(ctx: HarnessCtx): Promise<void> {
 /** On --live each tech firm AUTHORS its product-line strategy and the gate-ok
  *  posts are committed — the entrepreneur's lever, mirroring the government's
  *  transfer. Firms are swept in id order so the recorded trace is deterministic.
- *  Off --live, a refused, undecodable, or line-less proposal yields null and the
- *  firm posts nothing — byte-identical to before. Fired at the top of the month,
- *  so the offers stand before the invest/delivery pass. */
-async function commitStrategy(ctx: HarnessCtx): Promise<void> {
+ *  When an invest tracker is live, the firm is told the downstream demand its
+ *  machines could meet (recent producer sellouts) so it can weigh growth's upside
+ *  against its cost. Off --live, a refused, undecodable, or line-less proposal
+ *  yields null and the firm posts nothing — byte-identical to before. Fired at
+ *  the top of the month, so the offers stand before the invest/delivery pass, and
+ *  the tracker holds the PRIOR months' sellouts (this month's are observed later). */
+async function commitStrategy(ctx: HarnessCtx, tracker: InvestTracker | null): Promise<void> {
+  const heat = tracker ? producerHeat(tracker, params.investWindow) : undefined;
   const firms = Object.values(loadWorld(ctx.worldPath).firms)
     .filter((f) => f.kind === "tech")
     .map((f) => f.id)
     .sort();
   for (const firm of firms) {
     const world = loadWorld(ctx.worldPath);
-    const mode = await decideStrategy(ctx, world, firm);
+    const mode = await decideStrategy(ctx, world, firm, heat);
     if (mode === null) continue;
     const gate = strategyGate(world, firm, mode);
     if (!gate.ok) continue;
@@ -434,7 +438,7 @@ export async function runIgnition(
     // town and the byte-identical replay are untouched.
     if (ctx.client && opts.rates) await runBankRates(ctx);
     if (ctx.client && opts.transfer) await commitTransfer(ctx);
-    if (ctx.client && opts.strategy) await commitStrategy(ctx);
+    if (ctx.client && opts.strategy) await commitStrategy(ctx, tracker);
     commitBake(ctx);
     if (opts.spend) commitProduce(ctx);
     const world = loadWorld(ctx.worldPath);
