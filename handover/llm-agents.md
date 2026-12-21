@@ -62,7 +62,9 @@ Two kinds of model call share one recorded client:
 | 5½ | unified `--live` living town (`demo.ts:runLiveTown`, `--live --town`) — rates+tax+transfer authored in one live run | **on `main`** (PR #11, `19cd860`) |
 | 6 | GOVERNMENT AUTHORS a sales tax rate (`bridge/govtax.ts`) through `assessTaxGate` | **on `main`** (PR #12, `2dbd2b1`) |
 | 6½ | `--spend` living town: a brain veto during spend is the household declining, not an abort (`spend.ts`) | **on `main`** (PR #13, `f18bca7`) |
-| 7 | ENTREPRENEUR (tech firm) AUTHORS its product-line strategy (`bridge/techstrategy.ts`) through `strategyGate` | **working tree** (not yet committed, 18 Dec 2026) |
+| 7 | ENTREPRENEUR (tech firm) AUTHORS its product-line strategy (`bridge/techstrategy.ts`) through `strategyGate` | **on `main`** (PR #14, `875b948`) |
+| 7½ | the entrepreneur reads DOWNSTREAM DEMAND (`producerHeat`) and expands only into unmet demand | **on `main`** (PR #15, `7edb3ae`) |
+| 8 | the COMONADIC AUDITOR: sweep the decision trace with `extend` to prove the gate is a firewall (`bridge/policy_sweep_test.ts`) | **working tree** (not yet committed, 22 Dec 2026) |
 
 Full suite **241/0** on `main` + phase 7; `verify.sh` byte-identical throughout.
 **Everything through phase 6½ is MERGED to `main`** — the stale "Next steps 0"
@@ -193,3 +195,23 @@ the same `extend` machinery as `conservation_test.ts`: did the bank ever go
 insolvent? ever propose a gate-refused action? did government respect a budget
 across every step? The live trace can't host the comonad; the recording can. The
 auditor of the model's judgment is the comonadic test layer.
+
+**This is now REALISED (phase 8, `bridge/policy_sweep_test.ts`).** A scripted
+client stands in for the model's recorded judgment — a sequence of government
+transfer proposals that includes a reckless one (an amount far beyond the
+treasury). The REAL policy (`decideTransfer`) and the REAL gate (`transferGate`)
+run over it; the world after each step is a `Store<step, Step>`; and `extend`
+(peeking one position back, so it is `extend` not `map`) proves three transition
+laws across the whole trace:
+- **FIREWALL** — on every step the gate refused, the treasury is unchanged. The
+  reckless proposal moved nothing. This is *the* one invariant of the whole design.
+- **BUDGET** — the treasury never goes negative at any step.
+- **FAITHFUL** — an accepted transfer drops the treasury by exactly amount ×
+  living households; the gate's effect is applied as stated, no more, no less.
+
+**Extensions (same pattern, new kernel):** sweep the bank's loan trace for an
+over-LTV commit (there should be none — the gate refuses them); sweep the firm
+strategy trace to prove no `expand`/`upgrade` was ever committed at heat 0 (phase
+7½'s invariant); fold more levers into one multi-lever trace so a single sweep
+audits the whole government + bank + firm policy at once. The trace-builder in
+`policy_sweep_test.ts` (`decisionTrace`) is the seam to generalise.
