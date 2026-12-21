@@ -99,6 +99,20 @@ export function observeSellouts(w: World, tracker: InvestTracker): void {
   }
 }
 
+/** Total producer sellouts across the town over the recent window — the latent
+ *  demand for the capacity a tech firm's machines supply. A tech firm sells no
+ *  shelf good, so its own history is empty; the downstream producers' heat is
+ *  the demand signal it reads when choosing to expand or upgrade. (A per-machine-
+ *  type refinement could scope this to the producers a given line actually
+ *  staffs — retail machines serve the shops, hospitality the clubs.) */
+export function producerHeat(tracker: InvestTracker, window: number): number {
+  let total = 0;
+  for (const hist of Object.values(tracker.history)) {
+    total += hist.slice(-window).reduce((s, x) => s + x, 0);
+  }
+  return total;
+}
+
 function commit(ctx: HarnessCtx, gate: GateResult): void {
   if (!gate.ok) throw new Error(gate.reason);
   commitEngine(

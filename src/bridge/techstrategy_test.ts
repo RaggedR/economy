@@ -16,7 +16,8 @@ import { scriptedClient } from "../model/record.ts";
 import type { ModelClient } from "../model/client.ts";
 import type { Id, World } from "../world/types.ts";
 import type { HarnessCtx } from "./harness.ts";
-import { decideStrategy, decodeStrategy } from "./techstrategy.ts";
+import { producerHeat } from "./invest.ts";
+import { decideStrategy, decodeStrategy, strategyPrompt } from "./techstrategy.ts";
 
 /** A client that fails if the model is ever consulted — a sentinel for the
  *  short-circuit paths (no line, not a tech firm) that must not spend a call.
@@ -49,6 +50,30 @@ function giveLine(w: World, firm: Id): World {
   w.machines[id] = { id, type: "retail", generation: 0, owner: firm, builder: firm };
   return w;
 }
+
+Deno.test("producerHeat: sums each producer's recent sellouts within the window", () => {
+  const tracker = { history: { "shop-01": [1, 0, 1, 1], "club-01": [0, 1] } };
+  // window 2: shop's last two (1+1) + club's last two (0+1) = 3.
+  assertEquals(producerHeat(tracker, 2), 3);
+  // window 10 (longer than history): everything — shop 3 + club 1 = 4.
+  assertEquals(producerHeat(tracker, 10), 4);
+  assertEquals(producerHeat({ history: {} }, 3), 0);
+});
+
+Deno.test("strategyPrompt: the demand line appears only when heat is supplied", () => {
+  const w = giveLine(metropolisSeed(), firstTechFirm(metropolisSeed()));
+  const firm = firstTechFirm(w);
+  const withHeat = strategyPrompt(w, firm, 5)[1].text;
+  const withoutHeat = strategyPrompt(w, firm)[1].text;
+  const zeroHeat = strategyPrompt(w, firm, 0)[1].text;
+  assert(withHeat.includes("sold out 5 times"), "the demand signal names the heat");
+  assert(!withoutHeat.includes("sold out"), "no demand line without a tracker");
+  // Zero downstream demand is not an upside to present — the firm sees the plain
+  // case, not a (false) claim of unmet demand.
+  assert(!zeroHeat.includes("sold out"), "no demand line when heat is zero");
+  // The cost caveat lives in the system prompt and is always present.
+  assert(strategyPrompt(w, firm)[0].text.includes("must be able to fund"));
+});
 
 Deno.test("decodeStrategy: one of the three words, or it throws", () => {
   assertEquals(decodeStrategy('{"mode": "stay"}'), "stay");
