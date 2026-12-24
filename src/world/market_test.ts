@@ -2,12 +2,18 @@
 // one retry that still does not sell a share.
 
 import { assertEquals, assertThrows } from "jsr:@std/assert@1";
-import { fillGate, postGoodGate } from "./gates.ts";
+import { fillGate, type GateResult, postGoodGate } from "./gates.ts";
 import { clearStaple, hasLiquid, markStarvation, starvationDeaths } from "./market.ts";
 import { firmShell, marketSeed, placeFirm } from "./seed.ts";
+import { planOpening } from "./fold.ts";
 import type { Listing, World } from "./types.ts";
 import { applyEffect, assertFlowIdentity, assertInvariant, openingNfa } from "./world.ts";
 import { LeakError } from "./world.ts";
+
+function heldEffect(g: GateResult) {
+  if (!g.ok) throw new Error(g.reason);
+  return g.effect;
+}
 
 function lot(id: string, price: number, qty: number, seller = "shop"): Listing {
   return { id, seller, kind: "good", price, qty, payload: { good: "staple" } };
@@ -248,4 +254,25 @@ Deno.test("starvation counts only a zero fill, and a house is not liquid", () =>
   );
   assertEquals(hasLiquid(saved, "cleo"), true);
   assertEquals(starvationDeaths(saved, [{ person: "cleo", filled: 0 }]), []);
+});
+
+Deno.test("a fill records the sale against the seller, and opening rolls it over", () => {
+  // The tax base: rate × salesLastMonth. A consumption-good fill must therefore
+  // accumulate against the SELLER, and month-open must roll the counter over.
+  let world = withLots(marketSeed(), 2, []);
+  const posted = postGoodGate(world, "shop", 10, 2);
+  world = applyEffect(world, heldEffect(posted));
+  const id = world.listings[0].id;
+  assertEquals(world.firms.shop.salesLastMonth, 0);
+
+  // Two separate fills accumulate (1, then 2) against the seller.
+  world = applyEffect(world, heldEffect(fillGate(world, id, "ada", 1)));
+  assertEquals(world.firms.shop.salesLastMonth, 1);
+  world = applyEffect(world, heldEffect(fillGate(world, id, "ada", 1)));
+  assertEquals(world.firms.shop.salesLastMonth, 2);
+
+  // planOpening's mark rolls the counter back to zero. It runs AFTER the tax
+  // that reads it, so the field holds exactly one month's sales.
+  const rolled = planOpening(world).mark(world);
+  assertEquals(rolled.firms.shop.salesLastMonth, 0);
 });

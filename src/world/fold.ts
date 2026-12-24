@@ -293,8 +293,19 @@ export function planOpening(world: World): OpeningPlan {
     done.add(firm.id);
   }
 
+  // Roll the sales counter over at month-open. The month's good-sales accumulate
+  // into firm.salesLastMonth (see applyEffect "fill"); opening runs AFTER the tax
+  // that reads the prior month's total, so zeroing here makes the field hold the
+  // just-opened month's sales — read as "last month's" by next month's tax. A
+  // pure accounting roll: it moves no money.
+  const rollSales = (w: World): World => ({
+    ...w,
+    firms: Object.fromEntries(
+      Object.entries(w.firms).map(([id, f]) => [id, { ...f, salesLastMonth: 0 }]),
+    ),
+  });
   return {
     effects,
-    mark: (settled) => marks.reduce((w, mark) => mark(w), settled),
+    mark: (settled) => rollSales(marks.reduce((w, mark) => mark(w), settled)),
   };
 }
