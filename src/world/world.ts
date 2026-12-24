@@ -1170,6 +1170,12 @@ function applyBare(world: World, effect: Effect): { world: World; lines: FlowEnt
               ...seller.inventory,
               [good]: stock - effect.qty,
             },
+            // The sale is recorded against the seller so the tax base
+            // (rate × salesLastMonth) reflects real trade. The month-open reset
+            // (planOpening) rolls this to zero after the tax that reads it, so
+            // the field holds the current month's sales, read next month as
+            // "last month". A pure accounting field — it moves no money.
+            salesLastMonth: (seller.salesLastMonth ?? 0) + effect.qty,
           },
         },
       };
