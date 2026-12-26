@@ -67,13 +67,21 @@ deaths fall (recycling feeds the marginal poor). Only **demand is single-peaked*
 precisely because demand needs both the recycled spending *and* surviving firms
 to supply it. The peak balances liquefaction against destruction.
 
-**Horizon shift** (`peak@τ` falls as the run lengthens):
+**Horizon shift** (`peak@τ` falls as the run lengthens, and the gain *grows*):
 
-| months | peak τ | cumSales at peak |
-|---|---|---|
-| 12 | 5 | 1950 |
-| 18 | 4 | 2846 |
-| 36 | *(unmeasured — run killed; predicted ≤ 4)* | — |
+| months | peak τ | cumSales at peak | laissez-faire (τ=0) | gain |
+|---|---|---|---|---|
+| 12 | 5 | 1950 | 1883 | +4% |
+| 18 | 4 | 2846 | 2566 | +11% |
+| 36 | 3 | 4753 | 3989 | +19% |
+
+`τ*` decays monotonically — **5 → 4 → 3** — exactly as the drainage mechanism
+predicts (longer run ⇒ more cumulative firm loss ⇒ a lower optimal rate). And the
+peak **clears laissez-faire at every horizon**, by a *growing* margin: the demand
+gain is **not** a transient on-impact effect — the firm→household recycling keeps
+creating demand the longer it runs, even as the firm count thins. This was the
+softest clause (the demand paper's own horizon caveat), attacked directly, and it
+held.
 
 ## Falsification attempted
 
@@ -83,17 +91,20 @@ to supply it. The peak balances liquefaction against destruction.
   invariant — but the rng is a *weak* perturbation here (this configuration is
   nearly deterministic in its stochastic draws), so this is weak evidence, not
   strong. Survived, weakly.
-- **Horizon** (12 vs 18 months): both single-peaked; the peak moved 5 → 4 as
-  predicted by the drainage mechanism. Refined rather than broken.
+- **Horizon** (12, 18, 36 months): all three single-peaked; the peak moved
+  5 → 4 → 3 as predicted by the drainage mechanism, and the gain over
+  laissez-faire *grew* (+4% → +11% → +19%). The "transient on-impact only"
+  restatement was the attack; it failed — the conjecture hardened.
 
 ## The falsification frontier — what would kill it
 
 Honest open attacks, not yet run:
 
-1. **Longer horizon (36, 60 months).** If demand at `τ*` eventually falls *below*
-   laissez-faire for all `τ > 0`, the gain is transient and the conjecture must be
-   restated as an on-impact effect (the paper carries the same caveat for the
-   mortgage). The 12→18 peak-shift is the warning sign to chase.
+1. **Longer horizon.** 36 months is now *done* and the conjecture survived (gain
+   grew to +19%, `τ*` fell to 3). The remaining attack is **60+ months**: does
+   `τ*` keep sliding toward 1, and does the gain eventually turn over once the
+   firm sector is too thin to supply any recycled demand? The decay 5→4→3
+   suggests `τ*→` a small positive floor, not 0 — worth confirming.
 2. **Structural parameters** — town size, the consumption fraction, firm reserve
    size, the share of pure savers. The mechanism (unequal propensities + a frozen
    firm stock) should be general, but the magnitudes and `τ*` are properties of
