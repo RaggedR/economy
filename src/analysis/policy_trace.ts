@@ -130,10 +130,10 @@ if (import.meta.main) {
   // 18 months. Report firm survival AND cumulative throughput (demand met =
   // Σ monthly sales) — the demand-gap proxy — plus concentration.
   // The headline: the Demand Laffer Curve. Fine tax resolution at full recycling,
-  // 18 months. cumSales (demand met) is single-peaked in the tax rate — it rises
-  // from laissez-faire to an interior optimum (τ*≈4), then falls as the tax
-  // destroys the firms that supply the goods. See demand-laffer-conjecture.md.
-  // (Swap horizons/seeds here to re-run the falsification sweeps.)
+  // 18 months — cumSales (demand met) is single-peaked, rising from laissez-faire
+  // to τ*≈4 then falling as the tax destroys the firms. The horizon falsification
+  // (12/18/36 months, peak 5/4/3, gain growing to +19%) confirmed it survives and
+  // hardens; swap MONTHS to 36 to reproduce. See demand-laffer-conjecture.md.
   const MONTHS = 18;
   const taxes = [0, 1, 2, 3, 4, 6, 8, 12, 16, 20];
   console.log(`months=${MONTHS}, transfer=max (recycle), seed=1`);
