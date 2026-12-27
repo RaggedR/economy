@@ -64,9 +64,11 @@ Two kinds of model call share one recorded client:
 | 6½ | `--spend` living town: a brain veto during spend is the household declining, not an abort (`spend.ts`) | **on `main`** (PR #13, `f18bca7`) |
 | 7 | ENTREPRENEUR (tech firm) AUTHORS its product-line strategy (`bridge/techstrategy.ts`) through `strategyGate` | **on `main`** (PR #14, `875b948`) |
 | 7½ | the entrepreneur reads DOWNSTREAM DEMAND (`producerHeat`) and expands only into unmet demand | **on `main`** (PR #15, `7edb3ae`) |
-| 8 | the COMONADIC AUDITOR: sweep the decision trace with `extend` to prove the gate is a firewall (`bridge/policy_sweep_test.ts`) | **working tree** (not yet committed, 22 Dec 2026) |
+| 8 | the COMONADIC AUDITOR: sweep the decision trace with `extend` to prove the gate is a firewall (`bridge/policy_sweep_test.ts`) | **on `main`** (PR #16, `740a253`) |
+| fix | the tax base was orphaned — `salesLastMonth` wired to real sales (`world.ts` fill + `fold.ts` roll) | **on `main`** (PR #17, `156d0a3`) |
+| 🔭 | **Claude Conjecture — the Demand Laffer Curve** (`demand-laffer-conjecture.md`, instrument `src/analysis/policy_trace.ts`): firm→household fiscal recycling makes aggregate demand single-peaked in the tax rate; inverted-U pinned to liquefaction of the firm's frozen reserve (vanishes at reserve=1); survives horizon (τ* 5→4→3, gain +4→+11→+19%) + structural falsification | **on `main`** (PRs #18–#20) |
 
-Full suite **241/0** on `main` + phase 7; `verify.sh` byte-identical throughout.
+Full suite **245/0** on `main`; `verify.sh` byte-identical throughout.
 **Everything through phase 6½ is MERGED to `main`** — the stale "Next steps 0"
 below (PR the transfer branch) is already done; ignore it. Phase 7 is the first
 FIRM decision — the third strategic agent class after bank and government.
