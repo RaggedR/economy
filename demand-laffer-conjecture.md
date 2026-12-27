@@ -34,6 +34,14 @@ And two sharper clauses, both now confirmed by data, not just stated:
 > supports a higher optimal tax. This is the necessary-and-sufficient test of the
 > mechanism, and it passes.
 
+> **(severity)** The size of the bump tracks the **severity of the demand-
+> deficiency**, not the details of the demand function. Making demand cash-driven
+> rather than lot-capped *raises* baseline throughput (the economy is less
+> demand-deficient) and *shrinks* the bump — recycling cures a gap, and a smaller
+> gap leaves less to cure. The effect is largest exactly where the pathology it
+> addresses is worst. (This clause came from a *failed* prediction — I guessed the
+> opposite — so it is stated with that provenance, not as something foreseen.)
+
 ## Why this is not the paper's result
 
 *Real-Estate Credit Creates Demand* falsified six demand levers and found one
@@ -127,6 +135,16 @@ liquefaction of the firm's retained working-capital reserve. Not calibration.
   frozen stock and vanishes without it (`=1` ⇒ bump 0), and `τ*` scales with it too
   (0 → 2 → 4 → 6). The strongest result: removing the mechanism's named cause
   removes the effect entirely. Calibration ruled out; mechanism confirmed.
+- **Demand regime (lot-capped vs cash-fraction ¼)** — a *failed prediction*, kept
+  honest. I predicted cash-driven discretionary demand would *strengthen* the
+  inverted-U; it did the opposite — the bump fell from 10.9% to 5.0% and `τ*` from
+  4 to 2. The conjecture *survived* (still single-peaked, still clears baseline),
+  but the refinement is the lesson: cash-driven demand makes the economy *less*
+  demand-deficient to begin with (baseline throughput 2566 → 4512), and recycling
+  cures a demand *gap* — a smaller gap leaves less to cure. So the bump tracks the
+  **severity of the demand-deficiency**, not the cash-sensitivity of demand. The
+  effect is largest exactly where the pathology it addresses is worst. My
+  direction-of-effect guess was wrong; the data corrected it.
 
 ## The falsification frontier — what would kill it
 
@@ -137,14 +155,14 @@ Honest open attacks, not yet run:
    `τ*` keep sliding toward 1, and does the gain eventually turn over once the
    firm sector is too thin to supply any recycled demand? The decay 5→4→3
    suggests `τ*→` a small positive floor, not 0 — worth confirming.
-2. **Structural parameters.** The firm-reserve axis is now *done* — it isolated
-   the mechanism (bump ∝ reserve, vanishes at reserve 1). The remaining structural
-   attacks: **town size** (does the shape survive a smaller/larger population?),
-   the **demand regime** (here demand is lot-capped, `demandLots=1`; turning on
-   `demandBudgetFraction` makes discretionary demand cash-driven — does the effect
-   strengthen, since recycled cash then buys more discretionary lots too?), and the
-   **saver share**. The mechanism (unequal propensities + a frozen firm stock)
-   should be general; these decide how general.
+2. **Structural parameters.** Two axes now *done*: firm-reserve (isolated the
+   mechanism — bump ∝ reserve, vanishes at reserve 1) and the demand regime
+   (inverted-U survived lot-capped *and* cash-fraction ¼; the bump shrank as the
+   economy got less demand-deficient — a refinement, not a break). Remaining:
+   **town size** (does the shape survive a smaller/larger population?) and the
+   **saver share** (more pure non-consumers = more leak — should deepen the
+   deficiency and so, by the severity clause, enlarge the bump; a clean test of
+   that new clause).
 3. **Partial vs full recycling.** Only full transfer was swept. If the inverted-U
    needs full recycling, the claim is narrower than "tax + transfer".
 
