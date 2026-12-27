@@ -21,6 +21,7 @@ import { fixedClock, seededIds } from "../log/ids.ts";
 import { metropolisSeed } from "../world/metropolis.ts";
 import { loadWorld } from "../world/store.ts";
 import { moneySupply } from "../world/world.ts";
+import { params } from "../world/params.ts";
 import type { World } from "../world/types.ts";
 
 /** A fixed policy: what rate/tax/transfer the agents choose, as functions of the
@@ -129,19 +130,36 @@ if (import.meta.main) {
   // households) differ from laissez-faire? Grid of (tax, transfer), same seed,
   // 18 months. Report firm survival AND cumulative throughput (demand met =
   // Σ monthly sales) — the demand-gap proxy — plus concentration.
-  // The headline: the Demand Laffer Curve. Fine tax resolution at full recycling,
-  // 18 months — cumSales (demand met) is single-peaked, rising from laissez-faire
-  // to τ*≈4 then falling as the tax destroys the firms. The horizon falsification
-  // (12/18/36 months, peak 5/4/3, gain growing to +19%) confirmed it survives and
-  // hardens; swap MONTHS to 36 to reproduce. See demand-laffer-conjecture.md.
+  // STRUCTURAL falsification: is the inverted-U the MECHANISM or the CALIBRATION?
+  // The mechanism claims the tax liquefies the firm's frozen working-capital
+  // reserve (firmReserveMonths). Sharp prediction: the demand BUMP (peak cumSales
+  // − laissez-faire) should SCALE with firmReserveMonths — a bigger frozen stock
+  // gives a bigger gain; at a hand-to-mouth reserve (1 month) there is almost
+  // nothing to liquefy and the bump should vanish. If the bump is independent of
+  // the reserve, the mechanism story is wrong. params is the quarantined ambient
+  // cell (sweep.ts discipline): snapshot, assign, run, restore. 18 months, seed 1.
   const MONTHS = 18;
-  const taxes = [0, 1, 2, 3, 4, 6, 8, 12, 16, 20];
+  const taxes = [0, 2, 3, 4, 6, 8];
+  const reserves = [1, 6, 12, 24];
   console.log(`months=${MONTHS}, transfer=max (recycle), seed=1`);
-  console.log("tax\tfirms\tliving\tcumSales\tgini\thhCash\tfirmCash");
-  for (const taxRate of taxes) {
-    const rows = await runPolicyTrace(MONTHS, { taxRate, loanRate: 95, transfer: 9999 }, 1);
-    const e = rows[rows.length - 1];
-    const cumSales = rows.reduce((s, r) => s + r.salesLast, 0);
-    console.log(`${taxRate}\t${e.solventFirms}\t${e.living}\t${cumSales}\t${e.gini}\t${e.householdCash}\t${e.firmCash}`);
+  console.log("firmReserveMonths\tbaseline(τ0)\tpeakCumSales\tpeakτ\tbump\tbump%");
+  for (const r of reserves) {
+    const snap = structuredClone(params);
+    (params as Record<string, unknown>).firmReserveMonths = r;
+    try {
+      const cells: { tax: number; cum: number }[] = [];
+      for (const taxRate of taxes) {
+        const rows = await runPolicyTrace(MONTHS, { taxRate, loanRate: 95, transfer: 9999 }, 1);
+        cells.push({ tax: taxRate, cum: rows.reduce((s, x) => s + x.salesLast, 0) });
+      }
+      const base = cells[0].cum;
+      const peak = cells.reduce((a, b) => (b.cum > a.cum ? b : a));
+      const bump = peak.cum - base;
+      console.log(`${r}\t${base}\t${peak.cum}\t${peak.tax}\t${bump}\t${(100 * bump / base).toFixed(1)}%`);
+    } finally {
+      for (const k of Object.keys(snap)) {
+        (params as Record<string, unknown>)[k] = structuredClone((snap as Record<string, unknown>)[k]);
+      }
+    }
   }
 }
