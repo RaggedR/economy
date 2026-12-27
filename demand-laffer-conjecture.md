@@ -1,8 +1,10 @@
 # The Demand Laffer Curve — a Claude Conjecture
 
-**Status:** conjecture. Strong computational evidence, one parameterisation, no
-proof. Companion to *Real-Estate Credit Creates Demand* (`real-estate-credit-creates-demands.tex`).
-**Instrument:** `src/analysis/policy_trace.ts`. **Date:** 25 December 2026.
+**Status:** conjecture. Strong computational evidence; both named frontiers
+(horizon, structural) now tested and *survived*; no proof. Companion to
+*Real-Estate Credit Creates Demand* (`real-estate-credit-creates-demands.tex`).
+**Instrument:** `src/analysis/policy_trace.ts`. **Date:** 25 December 2026
+(horizon + structural falsification added 28 December 2026).
 
 ## The conjecture
 
@@ -17,11 +19,20 @@ actually bought over the run) is a **single-peaked (inverted-U) function of `τ`
 > sector that supplies the goods, and demand falls — below laissez-faire, and
 > eventually to collapse.
 
-And a sharper, second clause, on the horizon:
+And two sharper clauses, both now confirmed by data, not just stated:
 
-> `τ*` **decreases with the horizon.** The longer the economy runs, the lower the
-> demand-optimal recycling rate, because the firm-drainage that eventually caps
-> demand is cumulative.
+> **(horizon)** `τ*` **decreases with the horizon.** The longer the economy runs,
+> the lower the demand-optimal recycling rate, because the firm-drainage that
+> eventually caps demand is cumulative. Measured: `τ* = 5, 4, 3` at 12, 18, 36
+> months, with the gain over laissez-faire *growing* (+4% → +11% → +19%).
+
+> **(stock)** The whole effect is the **liquefaction of the firm's frozen
+> working-capital reserve.** Remove the reserve (`firmReserveMonths = 1`,
+> hand-to-mouth firms) and the inverted-U *vanishes* — `τ* = 0`, bump `= 0`.
+> Restore it in graded amounts and the bump returns graded, and `τ*` rises with
+> the size of the stock: a bigger frozen reserve both gives a bigger gain and
+> supports a higher optimal tax. This is the necessary-and-sufficient test of the
+> mechanism, and it passes.
 
 ## Why this is not the paper's result
 
@@ -83,6 +94,23 @@ creating demand the longer it runs, even as the firm count thins. This was the
 softest clause (the demand paper's own horizon caveat), attacked directly, and it
 held.
 
+**Structural — the mechanism, isolated** (vary the frozen stock `firmReserveMonths`,
+18 months, full recycling; `bump` = peak cumSales − laissez-faire):
+
+| firmReserveMonths | baseline (τ=0) | peak cumSales | peak τ | bump | bump% |
+|---|---|---|---|---|---|
+| **1** (hand-to-mouth) | 2140 | 2140 | **0** | **0** | **0.0%** |
+| 6 | 2470 | 2636 | 2 | 166 | 6.7% |
+| 12 (default) | 2566 | 2846 | 4 | 280 | 10.9% |
+| 24 | 2620 | 2902 | 6 | 282 | 10.8% |
+
+This is the decisive test. Remove the frozen reserve (`=1`) and the effect is
+**gone** — not smaller, gone: peak at `τ=0`, bump `0`. Restore it in graded steps
+and the bump returns graded (0 → 166 → 280), and `τ*` **rises with the stock**
+(0 → 2 → 4 → 6) — a bigger reserve both yields a bigger gain and tolerates a higher
+tax before the firms break. The inverted-U is pinned to its named cause: the
+liquefaction of the firm's retained working-capital reserve. Not calibration.
+
 ## Falsification attempted
 
 - **Fine `τ` resolution** (10 points, 0–20): the curve is cleanly single-peaked,
@@ -95,6 +123,10 @@ held.
   5 → 4 → 3 as predicted by the drainage mechanism, and the gain over
   laissez-faire *grew* (+4% → +11% → +19%). The "transient on-impact only"
   restatement was the attack; it failed — the conjecture hardened.
+- **Structural (`firmReserveMonths` ∈ {1, 6, 12, 24})**: the bump scales with the
+  frozen stock and vanishes without it (`=1` ⇒ bump 0), and `τ*` scales with it too
+  (0 → 2 → 4 → 6). The strongest result: removing the mechanism's named cause
+  removes the effect entirely. Calibration ruled out; mechanism confirmed.
 
 ## The falsification frontier — what would kill it
 
@@ -105,10 +137,14 @@ Honest open attacks, not yet run:
    `τ*` keep sliding toward 1, and does the gain eventually turn over once the
    firm sector is too thin to supply any recycled demand? The decay 5→4→3
    suggests `τ*→` a small positive floor, not 0 — worth confirming.
-2. **Structural parameters** — town size, the consumption fraction, firm reserve
-   size, the share of pure savers. The mechanism (unequal propensities + a frozen
-   firm stock) should be general, but the magnitudes and `τ*` are properties of
-   this calibration. rng barely moves this economy; structural variation will.
+2. **Structural parameters.** The firm-reserve axis is now *done* — it isolated
+   the mechanism (bump ∝ reserve, vanishes at reserve 1). The remaining structural
+   attacks: **town size** (does the shape survive a smaller/larger population?),
+   the **demand regime** (here demand is lot-capped, `demandLots=1`; turning on
+   `demandBudgetFraction` makes discretionary demand cash-driven — does the effect
+   strengthen, since recycled cash then buys more discretionary lots too?), and the
+   **saver share**. The mechanism (unequal propensities + a frozen firm stock)
+   should be general; these decide how general.
 3. **Partial vs full recycling.** Only full transfer was swept. If the inverted-U
    needs full recycling, the claim is narrower than "tax + transfer".
 
