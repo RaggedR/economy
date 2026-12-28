@@ -34,13 +34,17 @@ And two sharper clauses, both now confirmed by data, not just stated:
 > supports a higher optimal tax. This is the necessary-and-sufficient test of the
 > mechanism, and it passes.
 
-> **(severity)** The size of the bump tracks the **severity of the demand-
-> deficiency**, not the details of the demand function. Making demand cash-driven
-> rather than lot-capped *raises* baseline throughput (the economy is less
-> demand-deficient) and *shrinks* the bump — recycling cures a gap, and a smaller
-> gap leaves less to cure. The effect is largest exactly where the pathology it
-> addresses is worst. (This clause came from a *failed* prediction — I guessed the
-> opposite — so it is stated with that provenance, not as something foreseen.)
+> **(reach — replaces a RETRACTED "severity" clause)** What sets the *size* of
+> the bump is whether the recycled money **reaches a spender**. A flat transfer
+> pays every household, savers included, and savers hoard it — so the bump falls
+> as the saver share rises (430 → 197 as savers go 0 → 60%). This **refutes** an
+> earlier clause I posted (that the bump tracks the *severity* of the deficiency):
+> raising the saver share deepens the deficiency yet *shrinks* the bump, and the
+> demand-regime and saver-share data move the baseline in opposite directions while
+> both shrinking the bump — so "severity" cannot unify them. The honest residue:
+> the bump needs a frozen firm stock *and* recycled money that lands on high-MPC
+> households. It predicts a sharper lever — an **MPC-targeted (means-tested)
+> transfer** that skips the savers should restore the bump. Untested; next.
 
 ## Why this is not the paper's result
 
@@ -135,16 +139,20 @@ liquefaction of the firm's retained working-capital reserve. Not calibration.
   frozen stock and vanishes without it (`=1` ⇒ bump 0), and `τ*` scales with it too
   (0 → 2 → 4 → 6). The strongest result: removing the mechanism's named cause
   removes the effect entirely. Calibration ruled out; mechanism confirmed.
-- **Demand regime (lot-capped vs cash-fraction ¼)** — a *failed prediction*, kept
-  honest. I predicted cash-driven discretionary demand would *strengthen* the
-  inverted-U; it did the opposite — the bump fell from 10.9% to 5.0% and `τ*` from
-  4 to 2. The conjecture *survived* (still single-peaked, still clears baseline),
-  but the refinement is the lesson: cash-driven demand makes the economy *less*
-  demand-deficient to begin with (baseline throughput 2566 → 4512), and recycling
-  cures a demand *gap* — a smaller gap leaves less to cure. So the bump tracks the
-  **severity of the demand-deficiency**, not the cash-sensitivity of demand. The
-  effect is largest exactly where the pathology it addresses is worst. My
-  direction-of-effect guess was wrong; the data corrected it.
+- **Demand regime (lot-capped vs cash-fraction ¼)** — a *failed prediction*. I
+  predicted cash-driven demand would *strengthen* the inverted-U; the bump fell
+  (10.9% → 5.0%). The conjecture survived; I posted a "severity" clause to explain
+  it (bump ∝ deficiency). That clause was a post-hoc fit to one point — see next.
+- **Saver share (0 → 60%, pre-registered)** — the test that *refuted* the severity
+  clause. I predicted, from severity, that more savers (deeper deficiency) ⇒ bigger
+  bump. The bump *fell* (430 → 197) even as the baseline fell (deficiency deepened).
+  Severity cannot be the modulator: demand-regime and saver-share move the baseline
+  in opposite directions yet both shrink the bump. The true variable is **reach** —
+  the flat transfer leaks to non-spending savers. The core conjecture (single-peak,
+  clears baseline, firm-reserve mechanism) is untouched; the auxiliary clause was
+  caught by the first pre-registered test pointed at it. This is why you
+  pre-register, and why the clause is now stated as **reach**, with a concrete
+  next lever (means-tested transfer).
 
 ## The falsification frontier — what would kill it
 
@@ -155,15 +163,18 @@ Honest open attacks, not yet run:
    `τ*` keep sliding toward 1, and does the gain eventually turn over once the
    firm sector is too thin to supply any recycled demand? The decay 5→4→3
    suggests `τ*→` a small positive floor, not 0 — worth confirming.
-2. **Structural parameters.** Two axes now *done*: firm-reserve (isolated the
-   mechanism — bump ∝ reserve, vanishes at reserve 1) and the demand regime
-   (inverted-U survived lot-capped *and* cash-fraction ¼; the bump shrank as the
-   economy got less demand-deficient — a refinement, not a break). Remaining:
-   **town size** (does the shape survive a smaller/larger population?) and the
-   **saver share** (more pure non-consumers = more leak — should deepen the
-   deficiency and so, by the severity clause, enlarge the bump; a clean test of
-   that new clause).
-3. **Partial vs full recycling.** Only full transfer was swept. If the inverted-U
+2. **Structural parameters.** Three axes now *done*: firm-reserve (isolated the
+   mechanism — bump ∝ reserve, vanishes at reserve 1), demand regime (survived),
+   and the saver share (refuted the severity clause; the bump falls as savers rise
+   because the flat transfer leaks to them). Remaining: **town size** (does the
+   shape survive a smaller/larger population?).
+3. **The reach lever — means-tested transfer (NEW, from the saver-share refutation).**
+   The flat transfer wastes recycled money on savers. An MPC-targeted transfer
+   (pay consumers, skip pure savers) should *restore* the bump and raise `τ*`.
+   This is the sharpest open test of the reach clause — and it is exactly the
+   "means-tested transfer targeting" the llm-agents handover flags as open
+   government work, so building it serves both the sim and the conjecture.
+4. **Partial vs full recycling.** Only full transfer was swept. If the inverted-U
    needs full recycling, the claim is narrower than "tax + transfer".
 
 ## The illegal move

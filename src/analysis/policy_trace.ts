@@ -108,12 +108,20 @@ function rowOf(w: World): Row {
  *  rates, and the household spend pass are on; invest/strategy/special days are
  *  off, so the trace is tracker-free and single-month calls chain cleanly (N
  *  single-month calls == one N-month run for this pure client). */
-export async function runPolicyTrace(months: number, policy: Policy, rngSeed = 1): Promise<Row[]> {
+export async function runPolicyTrace(
+  months: number,
+  policy: Policy,
+  rngSeed = 1,
+  prep?: (w: World) => World,
+): Promise<Row[]> {
   const dir = Deno.makeTempDirSync({ prefix: "econ-hunt-" });
   // Perturb the economy's stochastic draws (sellout lotteries etc.) by the rng
   // seed — metropolisSeed fixes rng to {seed:1}, so this is what varies the
   // trajectory across robustness runs. seededIds only names ids; it does not.
-  const world = { ...metropolisSeed(), rng: { seed: rngSeed, stream: 0 } };
+  // `prep` is an optional structural transform of the seed world (e.g. set the
+  // saver fraction) applied before the run is persisted.
+  let world: World = { ...metropolisSeed(), rng: { seed: rngSeed, stream: 0 } };
+  if (prep) world = prep(world);
   const ctx = { ...openRig(dir, world, seededIds(`hunt-${rngSeed}`), fixedClock()), client: policyClient(policy) };
   const rows: Row[] = [rowOf(loadWorld(ctx.worldPath))]; // month 0 (genesis)
   for (let i = 0; i < months; i++) {
@@ -140,9 +148,9 @@ if (import.meta.main) {
   // The headline: the Demand Laffer Curve. Fine tax resolution at full recycling,
   // 18 months — cumSales (demand met) is single-peaked, rising from laissez-faire
   // to τ*≈4 then falling as the tax destroys the firms. Falsification sweeps
-  // (horizon, firmReserveMonths, demandBudgetFraction) all confirmed/refined it;
-  // see demand-laffer-conjecture.md, and the git history of this file for each
-  // sweep's `main` block (horizons, reserve scaling, demand regime).
+  // (horizon, firmReserveMonths, demandBudgetFraction, saver-share via `prep`) are
+  // in this file's git history; see demand-laffer-conjecture.md for verdicts
+  // (including the retracted "severity" clause the saver-share test refuted).
   const MONTHS = 18;
   const taxes = [0, 1, 2, 3, 4, 6, 8, 12, 16, 20];
   console.log(`months=${MONTHS}, transfer=max (recycle), seed=1`);
