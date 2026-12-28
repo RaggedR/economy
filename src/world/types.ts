@@ -400,7 +400,11 @@ export type Effect =
   // A fiscal transfer: the government pays `amount` to every living household
   // from its own deposits — a demand injection (stimulus). The gate bounds it by
   // what the government can afford. The authored lever of the government agent.
-  | { tag: "transfer"; amount: Money }
+  // When `targeted`, only non-saver (consuming) households are paid — a
+  // means-test by marginal propensity to spend, so the stimulus reaches hands
+  // that will spend it rather than leaking to pure savers who hoard it. Absent or
+  // false is the flat transfer to everyone (byte-identical to before).
+  | { tag: "transfer"; amount: Money; targeted?: boolean }
   // A tax assessment: `amount` is ADDED to a firm's taxOwed (the increment this
   // period, = the authored rate × the firm's sales). taxOwed is an accrual, not a
   // net-financial-asset instrument, so this moves no money and records no flow

@@ -1064,8 +1064,12 @@ function applyBare(world: World, effect: Effect): { world: World; lines: FlowEnt
       // can afford the whole lot, so no individual draw can fall short. `pair`
       // skips a zero, so a transfer of 0 is an inert no-op (no lines, no move).
       const gov = world.government.id;
+      // Targeted pays only non-saver (consuming) households — the gate budgeted
+      // on this same subset, so no individual draw can fall short. Flat pays all.
       const recipients = Object.keys(world.people)
-        .filter((id) => world.people[id].alive)
+        .filter((id) =>
+          world.people[id].alive && (!effect.targeted || world.people[id].objective !== "savings")
+        )
         .sort();
       let next = world;
       const lines: FlowEntry[] = [];

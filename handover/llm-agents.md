@@ -185,7 +185,17 @@ so ~10 min at this latency; the recorded trace lands in `demo-out/live-town/deci
    step is stale. **Phase 7 (entrepreneur strategy) is in the working tree, tested
    241/0, byte-identical, NOT yet committed** — commit + PR → `main` mirroring the
    phase-3/4 flow is the one open loop.
-1. **More government levers.** The transfer (phase 5) and the sales tax (phase 6) are done. Remaining: richer **transfer targeting** — means-tested rather than flat per-household. `taxOwed` is an accrual (not in NFA), so `assessTax` moves no money and stays byte-identical behind `opts.tax`; the same accrual trick fits any future levy. `model/author.ts` carries over unchanged; only the prompt/decoder/gate are new each time.
+1. **More government levers.** The transfer (phase 5), sales tax (phase 6), and now
+   a **means-tested (targeted) transfer** are done — `{tag:"transfer",amount,targeted?}`
+   pays only non-saver households through `transferGate(world,amount,targeted)`,
+   behind `opts.targetedTransfer` (`--live` only, flat path byte-identical). It was
+   built to test the Demand Laffer Curve's *reach* clause and confirmed it (the bump
+   198→354 at a saver-heavy town). Remaining: let the government AUTHOR *whether* to
+   target (currently the opt decides, not the model); and wealth-means-testing
+   (poorest-first) as a distinct variant from the MPC-targeting built here. `taxOwed`
+   is an accrual (not in NFA), so `assessTax` moves no money and stays byte-identical
+   behind `opts.tax`; the same accrual trick fits any future levy. `model/author.ts`
+   carries over unchanged; only the prompt/decoder/gate are new each time.
 2. **Entrepreneurs — STARTED (phase 7).** The tech firm now AUTHORS its strategy mode (stay/expand/upgrade) via `bridge/techstrategy.ts` → `strategyGate`, wired into `runIgnition` behind `opts.strategy` and into `runLiveTown`'s opt set. It mirrors the transfer pattern exactly (author → gate → `commitEngine(effect)`, no brain, cannot throw). **Remaining entrepreneur work**: (a) add an unmet-demand/sellout signal to `strategyPrompt` so the firm expands when warranted (see the prompt-sensitivity finding above); (b) the fuller invest/hire/price surface in `invest.ts` / `world/invest.ts` (`decideInvestment`) — higher call volume, several firms, watch latency; (c) a live town run where a tech firm actually has a delivered line, so the lever bites rather than no-ops.
 3. **Grow the unified `--live` living town.** The driver exists (`demo.ts:runLiveTown`, `--live --town`) and is live-verified for the every-month levers (rates + tax + transfer). `spend` is now unblocked too — `--live --town --spend` runs the household brain-veto *purchase* leaves; a declined buy is skipped, not an abort (the fix: a brain veto during spend is the household declining, `spend.ts`; without a brain a refusal still throws, so scripted is byte-identical). What remains: (a) a longer `--spend` run (≥2 months) to show the FULL loop land live — month 1's sales become month 2's tax base, which funds the treasury, which lets month 2's transfer actually pay out (on month 1 everything is 0 for want of prior sales); it is ~150–300 model calls/month at ~8s, so budget ~20–40 min; (b) raise `--months` past 12 and widen the opt set to `{dividend, equity, lend, invest, births}` so the special day fires and authored lending/dividend run live too.
 

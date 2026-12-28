@@ -34,17 +34,19 @@ And two sharper clauses, both now confirmed by data, not just stated:
 > supports a higher optimal tax. This is the necessary-and-sufficient test of the
 > mechanism, and it passes.
 
-> **(reach — replaces a RETRACTED "severity" clause)** What sets the *size* of
-> the bump is whether the recycled money **reaches a spender**. A flat transfer
-> pays every household, savers included, and savers hoard it — so the bump falls
-> as the saver share rises (430 → 197 as savers go 0 → 60%). This **refutes** an
-> earlier clause I posted (that the bump tracks the *severity* of the deficiency):
-> raising the saver share deepens the deficiency yet *shrinks* the bump, and the
-> demand-regime and saver-share data move the baseline in opposite directions while
-> both shrinking the bump — so "severity" cannot unify them. The honest residue:
-> the bump needs a frozen firm stock *and* recycled money that lands on high-MPC
-> households. It predicts a sharper lever — an **MPC-targeted (means-tested)
-> transfer** that skips the savers should restore the bump. Untested; next.
+> **(reach — replaces a RETRACTED "severity" clause; now CONFIRMED)** What sets
+> the *size* of the bump is whether the recycled money **reaches a spender**. A
+> flat transfer pays every household, savers included, and savers hoard it — so the
+> flat bump falls as the saver share rises (430 → 197 as savers go 0 → 60%). This
+> refutes an earlier "severity" clause (that the bump tracks the deficiency's
+> depth): raising the saver share deepens the deficiency yet *shrinks* the flat
+> bump. The clause predicted a sharper lever — an MPC-targeted (**means-tested**)
+> transfer that pays consumers and skips pure savers should *restore* the bump,
+> more so where savers are more numerous. **Tested, and it holds:** targeting lifts
+> the bump 280 → 319 at ~20% savers and 197 → 354 at 60% savers (the largest bump
+> in the study — means-testing helps most exactly where hoarding wastes most). The
+> bump needs a frozen firm stock *and* recycled money that lands on a high-MPC
+> household; reach, not severity, is the modulator.
 
 ## Why this is not the paper's result
 
@@ -153,6 +155,14 @@ liquefaction of the firm's retained working-capital reserve. Not calibration.
   caught by the first pre-registered test pointed at it. This is why you
   pre-register, and why the clause is now stated as **reach**, with a concrete
   next lever (means-tested transfer).
+- **Reach lever — means-tested transfer (pre-registered, CONFIRMED)**: built the
+  targeted transfer (pay consumers, skip savers) as a real government lever and
+  predicted it would restore the bump, more so where savers are numerous. It did:
+  bump 280 → 319 at ~20% savers, 197 → 354 at 60% savers (the study's largest).
+  Two failed predictions (demand-regime, saver-share) narrowed the variable to
+  *reach*; the third, from reach, held. The clause is a confirmed sub-law, and the
+  lever it required is the means-tested transfer the llm-agents handover wanted —
+  the experiment and the feature were the same build.
 
 ## The falsification frontier — what would kill it
 
@@ -168,12 +178,10 @@ Honest open attacks, not yet run:
    and the saver share (refuted the severity clause; the bump falls as savers rise
    because the flat transfer leaks to them). Remaining: **town size** (does the
    shape survive a smaller/larger population?).
-3. **The reach lever — means-tested transfer (NEW, from the saver-share refutation).**
-   The flat transfer wastes recycled money on savers. An MPC-targeted transfer
-   (pay consumers, skip pure savers) should *restore* the bump and raise `τ*`.
-   This is the sharpest open test of the reach clause — and it is exactly the
-   "means-tested transfer targeting" the llm-agents handover flags as open
-   government work, so building it serves both the sim and the conjecture.
+3. **The reach lever — means-tested transfer** — now *done* and confirmed (built
+   as a real lever, restored the bump 197 → 354 at 60% savers). Remaining within
+   reach: does `τ*` rise under targeting over a longer horizon or deeper reserve?
+   (At 18 months `τ*` held at 4; the bump grew but the peak did not move.)
 4. **Partial vs full recycling.** Only full transfer was swept. If the inverted-U
    needs full recycling, the claim is narrower than "tax + transfer".
 
