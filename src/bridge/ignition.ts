@@ -298,6 +298,10 @@ export type IgnitionOpts = {
    *  default, so every scripted fixture and the byte-identical replay are
    *  untouched — like the authored dividend, it never fires without a client. */
   transfer?: boolean;
+  /** Means-test the transfer: pay only non-saver (consuming) households, so the
+   *  stimulus reaches hands that spend it rather than leaking to hoarders. Rides
+   *  on `transfer`; --live only, off by default (the flat transfer is unchanged). */
+  targetedTransfer?: boolean;
   /** Strategy day: on --live each tech firm authors its product-line strategy
    *  (stay / expand / upgrade) at the top of the month, bounded by `strategyGate`
    *  (a firm with no delivered line, or a folded one, posts nothing). --live only
@@ -364,11 +368,13 @@ async function commitTax(ctx: HarnessCtx): Promise<void> {
  *  --live, or on a refused, undecodable, or zero proposal, `decideTransfer`
  *  returns null / 0 and no transfer is made — byte-identical to before. Fired at
  *  the top of the month so the stimulus reaches households before they bid. */
-async function commitTransfer(ctx: HarnessCtx): Promise<void> {
+async function commitTransfer(ctx: HarnessCtx, targeted: boolean): Promise<void> {
   const world = loadWorld(ctx.worldPath);
   const amount = await decideTransfer(ctx, world);
   if (amount === null || amount === 0) return;
-  const gate = transferGate(world, amount);
+  // `decideTransfer` pre-checked against the FLAT gate (conservative — targeted
+  // pays fewer people, so it costs no more). The commit gate honours targeting.
+  const gate = transferGate(world, amount, targeted);
   if (!gate.ok) return;
   commitEngine(
     { world: ctx.worldPath, journal: ctx.journalPath },
@@ -437,7 +443,7 @@ export async function runIgnition(
     // the top of the month. Both are skipped without a client, so the scripted
     // town and the byte-identical replay are untouched.
     if (ctx.client && opts.rates) await runBankRates(ctx);
-    if (ctx.client && opts.transfer) await commitTransfer(ctx);
+    if (ctx.client && opts.transfer) await commitTransfer(ctx, !!opts.targetedTransfer);
     if (ctx.client && opts.strategy) await commitStrategy(ctx, tracker);
     commitBake(ctx);
     if (opts.spend) commitProduce(ctx);

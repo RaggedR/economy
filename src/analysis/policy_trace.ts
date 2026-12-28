@@ -113,6 +113,7 @@ export async function runPolicyTrace(
   policy: Policy,
   rngSeed = 1,
   prep?: (w: World) => World,
+  targetedTransfer = false,
 ): Promise<Row[]> {
   const dir = Deno.makeTempDirSync({ prefix: "econ-hunt-" });
   // Perturb the economy's stochastic draws (sellout lotteries etc.) by the rng
@@ -125,7 +126,7 @@ export async function runPolicyTrace(
   const ctx = { ...openRig(dir, world, seededIds(`hunt-${rngSeed}`), fixedClock()), client: policyClient(policy) };
   const rows: Row[] = [rowOf(loadWorld(ctx.worldPath))]; // month 0 (genesis)
   for (let i = 0; i < months; i++) {
-    await runIgnition(ctx, 1, { spend: true, tax: true, transfer: true, rates: true });
+    await runIgnition(ctx, 1, { spend: true, tax: true, transfer: true, rates: true, targetedTransfer });
     rows.push(rowOf(loadWorld(ctx.worldPath)));
   }
   Deno.removeSync(dir, { recursive: true });
@@ -147,10 +148,10 @@ if (import.meta.main) {
   // cell (sweep.ts discipline): snapshot, assign, run, restore. 18 months, seed 1.
   // The headline: the Demand Laffer Curve. Fine tax resolution at full recycling,
   // 18 months — cumSales (demand met) is single-peaked, rising from laissez-faire
-  // to τ*≈4 then falling as the tax destroys the firms. Falsification sweeps
-  // (horizon, firmReserveMonths, demandBudgetFraction, saver-share via `prep`) are
-  // in this file's git history; see demand-laffer-conjecture.md for verdicts
-  // (including the retracted "severity" clause the saver-share test refuted).
+  // to τ*≈4 then falling as the tax destroys the firms. Falsification sweeps —
+  // horizon, firmReserveMonths, demandBudgetFraction, saver-share (`prep`), and
+  // flat-vs-targeted transfer (`targetedTransfer`) — are in this file's git
+  // history; see demand-laffer-conjecture.md for the verdicts.
   const MONTHS = 18;
   const taxes = [0, 1, 2, 3, 4, 6, 8, 12, 16, 20];
   console.log(`months=${MONTHS}, transfer=max (recycle), seed=1`);

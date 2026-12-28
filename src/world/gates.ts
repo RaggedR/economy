@@ -388,23 +388,28 @@ export function dividendGate(world: World, bank: BankId, amount?: Money): GateRe
  *  and the whole stimulus (amount × living households) may not exceed what the
  *  government holds on deposit. Spending money you do not have is refused as a
  *  position, not thrown. A zero amount is legal (no stimulus this period). */
-export function transferGate(world: World, amount: Money): GateResult {
+export function transferGate(world: World, amount: Money, targeted = false): GateResult {
   if (!Number.isInteger(amount) || amount < 0) {
     return refused(`transfer ${amount} must be a non-negative integer`);
   }
-  const living = Object.values(world.people).filter((p) => p.alive).length;
-  if (living === 0 && amount > 0) {
-    return refused("no living household to receive a transfer");
+  // Targeted pays only non-saver (consuming) households, so the count — and so
+  // the budget check — is over that subset. Flat pays everyone alive.
+  const recipients = Object.values(world.people).filter((p) =>
+    p.alive && (!targeted || p.objective !== "savings")
+  ).length;
+  if (recipients === 0 && amount > 0) {
+    return refused("no eligible household to receive a transfer");
   }
   const purse = world.government.deposits;
   const budget = purse.a + purse.b;
-  const total = amount * living;
+  const total = amount * recipients;
   if (total > budget) {
     return refused(
-      `transfer of ${total} (${amount}×${living}) exceeds government deposits ${budget}`,
+      `transfer of ${total} (${amount}×${recipients}) exceeds government deposits ${budget}`,
     );
   }
-  return ok({ tag: "transfer", amount });
+  // Omit `targeted` when false so the flat effect is byte-identical to before.
+  return ok(targeted ? { tag: "transfer", amount, targeted: true } : { tag: "transfer", amount });
 }
 
 /** A tax assessment on one firm at the government's authored per-unit `rate`.

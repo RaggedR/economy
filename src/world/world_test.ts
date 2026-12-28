@@ -313,6 +313,32 @@ Deno.test("a transfer pays every living household and the government funds the w
   );
 });
 
+Deno.test("a targeted transfer pays only non-saver households, and the gate budgets on them", () => {
+  // monthSeed is ada + ben, both savers, gov holds 300. Make ada a consumer and
+  // keep ben a saver: a targeted transfer must reach ada and skip ben.
+  let w = monthSeed();
+  w = {
+    ...w,
+    people: { ...w.people, ada: { ...w.people.ada, objective: "happiness" } },
+  };
+  const per = 7;
+  const govBefore = w.government.deposits.a + w.government.deposits.b;
+  const adaBefore = w.people.ada.deposits.a + w.people.ada.deposits.b;
+  const benBefore = w.people.ben.deposits.a + w.people.ben.deposits.b;
+
+  w = applyEffect(w, held(transferGate(w, per, true)));
+
+  assertEquals((w.people.ada.deposits.a + w.people.ada.deposits.b) - adaBefore, per, "consumer ada paid");
+  assertEquals((w.people.ben.deposits.a + w.people.ben.deposits.b) - benBefore, 0, "saver ben skipped");
+  // Government funded exactly per × 1 consumer — not per × 2 living.
+  assertEquals(govBefore - (w.government.deposits.a + w.government.deposits.b), per * 1);
+
+  // Targeting changes the budget: an amount the flat gate refuses (per × 2 > 300)
+  // the targeted gate allows (per × 1 ≤ 300).
+  assertEquals(transferGate(w, 250).ok, false);
+  assertEquals(transferGate(w, 250, true).ok, true);
+});
+
 Deno.test("a tax assessment raises taxOwed and moves no money", () => {
   let w = metropolisSeed();
   const firmId = Object.keys(w.firms).sort()[0];
